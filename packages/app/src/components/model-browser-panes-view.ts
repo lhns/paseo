@@ -13,6 +13,7 @@ import {
   type ModelFoldKind,
   type ProviderModelPartition,
 } from "@/provider-selection/model-curation";
+import { listedEntries, listsEntry, shownAccount } from "@/provider-selection/provider-accounts";
 import {
   scoreModelRow,
   type ProviderSelectionModelRow,
@@ -56,13 +57,16 @@ export interface ModelPickerState {
   activeKey: string | null;
   /** Folds the user opened or closed, by provider. Others follow the partition's default. */
   foldOverrides: Readonly<Record<string, boolean>>;
+  /** The account the user looked at, by agent. Others show the selected or first usable one. */
+  shownAccounts: Readonly<Record<string, string>>;
 }
 
 export type ModelPickerAction =
   | { kind: "query"; query: string }
   | { kind: "selectRail"; railKey: string }
   | { kind: "activate"; key: string }
-  | { kind: "toggleFold"; providerId: string; expanded: boolean };
+  | { kind: "toggleFold"; providerId: string; expanded: boolean }
+  | { kind: "showAccount"; agentId: string; accountId: string };
 
 export type ModelPickerRailItem =
   | { kind: "profiles"; key: typeof MODEL_PICKER_PROFILES_RAIL_KEY }
@@ -132,12 +136,20 @@ export type ModelPickerPane<TProfile extends NavigableProfileRow = NavigableProf
     }
   | { kind: "noMatches"; query: string; items: [] };
 
+export interface ModelPickerAccounts {
+  agentId: string;
+  items: { id: string; name: string }[];
+  shownId: string;
+}
+
 export interface ModelPickerProjection<TProfile extends NavigableProfileRow = NavigableProfileRow> {
   layout: ModelPickerLayout;
   rail: ModelPickerRailItem[];
   railKey: string;
   focus: ModelPickerFocus;
   pane: ModelPickerPane<TProfile>;
+  /** The accounts above the open agent's models; `null` where there is nothing to choose. */
+  accounts: ModelPickerAccounts | null;
   /** The highlighted list row; `null` while the rail has focus. */
   activeKey: string | null;
 }
@@ -166,7 +178,12 @@ export function resolveModelPickerLayout(input: ModelPickerInput): ModelPickerLa
 export function resolveModelPickerHeight(input: ModelPickerInput): number {
   if (resolveModelPickerLayout(input) === "twoPane") return TWO_PANE_HEIGHT;
   const provider = input.providers[0];
-  const providerRows = provider ? countAllRows(provider) : 0;
+  let providerRows = 0;
+  if (provider) {
+    // The tallest account, and the row of accounts above it.
+    providerRows = Math.max(...listedEntries([provider]).map(countAllRows));
+    if (provider.accounts) providerRows += 1;
+  }
   let profileRows = 0;
   if (input.profiles !== null) {
     if (input.profiles.length > 0) {
@@ -190,6 +207,7 @@ export function createModelPickerState(input: ModelPickerInput): ModelPickerStat
     focus: "list",
     activeKey: null,
     foldOverrides: {},
+    shownAccounts: {},
   };
 }
 
@@ -208,6 +226,12 @@ export function reduceModelPicker(
       return {
         ...state,
         foldOverrides: { ...state.foldOverrides, [action.providerId]: action.expanded },
+      };
+    case "showAccount":
+      return {
+        ...state,
+        shownAccounts: { ...state.shownAccounts, [action.agentId]: action.accountId },
+        activeKey: null,
       };
   }
 }
@@ -231,6 +255,7 @@ export function projectModelPicker<TProfile extends NavigableProfileRow>(
     railKey,
     focus,
     pane,
+    accounts: normalizedQuery ? null : buildAccounts(input, state, railKey),
     activeKey: focus === "list" ? resolveActiveKey(input, state, pane) : null,
   };
 }
@@ -361,7 +386,7 @@ function resolveActiveKey(
 }
 
 function resolveInitialRailKey(input: ModelPickerInput): string {
-  const selected = input.providers.find((provider) => provider.id === input.selectedProvider);
+  const selected = input.providers.find((provider) => listsEntry(provider, input.selectedProvider));
   if (selected) return selected.id;
   if (resolveModelPickerLayout(input) === "twoPane" && (input.profiles?.length ?? 0) > 0) {
     return MODEL_PICKER_PROFILES_RAIL_KEY;
@@ -429,8 +454,12 @@ function buildBrowsePane<TProfile extends NavigableProfileRow>(
   if (railKey === MODEL_PICKER_PROFILES_RAIL_KEY) {
     return { kind: "profiles", items: buildProfileItems(input) };
   }
-  const provider = input.providers.find((entry) => entry.id === railKey);
-  if (!provider) return { kind: "profiles", items: buildProfileItems(input) };
+  const listed = input.providers.find((entry) => entry.id === railKey);
+  if (!listed) return { kind: "profiles", items: buildProfileItems(input) };
+  // An agent with accounts shows one account's models under the agent's name.
+  const provider = listed.accounts
+    ? { ...openAccount(input, state, listed).provider, label: listed.label }
+    : listed;
   const singlePaneProfiles: ModelPickerListItem<TProfile>[] =
     layout === "singlePane" && input.profiles !== null && input.profiles.length > 0
       ? input.profiles.map((profile) => toProfileItem(profile))
@@ -493,6 +522,28 @@ function buildBrowsePane<TProfile extends NavigableProfileRow>(
   };
 }
 
+function openAccount(
+  input: ModelPickerInput,
+  state: ModelPickerState,
+  agent: ProviderSelectorProvider,
+) {
+  return shownAccount(agent.accounts!, state.shownAccounts[agent.id], input.selectedProvider);
+}
+
+function buildAccounts(
+  input: ModelPickerInput,
+  state: ModelPickerState,
+  railKey: string,
+): ModelPickerAccounts | null {
+  const agent = input.providers.find((entry) => entry.id === railKey);
+  if (!agent?.accounts) return null;
+  return {
+    agentId: agent.id,
+    items: agent.accounts.map(({ name, provider }) => ({ id: provider.id, name })),
+    shownId: openAccount(input, state, agent).provider.id,
+  };
+}
+
 function buildProviderItems<TProfile extends NavigableProfileRow>(
   providerId: string,
   partition: ProviderModelPartition,
@@ -534,7 +585,7 @@ function buildSearchPane<TProfile extends NavigableProfileRow>(
     toProfileItem(profile),
   );
   const candidates: SearchCandidate[] = [];
-  for (const provider of input.providers) {
+  for (const provider of listedEntries(input.providers)) {
     if (provider.modelSelection.kind !== "models") continue;
     const partition = partitionFor(input, provider);
     for (const row of partition.primary) candidates.push({ row, tag: null });

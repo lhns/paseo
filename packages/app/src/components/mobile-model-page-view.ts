@@ -2,6 +2,7 @@ import {
   MODEL_PICKER_PROFILES_RAIL_KEY,
   orderProvidersForPicker,
   projectModelPicker,
+  type ModelPickerAccounts,
   type ModelPickerInput,
   type ModelPickerListItem,
   type ModelPickerPane,
@@ -12,6 +13,7 @@ import {
   modelBrowserProfileKey,
   type NavigableProfileRow,
 } from "@/components/model-browser-view";
+import { listsEntry } from "@/provider-selection/provider-accounts";
 import type { ProviderSelectorProvider } from "@/provider-selection/provider-selection";
 
 /**
@@ -45,13 +47,16 @@ export interface MobileModelPageState {
   foldOverrides: Readonly<Record<string, boolean>>;
   /** Keyboard-highlighted row key, or `null` when following the default. */
   activeKey: string | null;
+  /** The account the user looked at, by agent. */
+  shownAccounts: Readonly<Record<string, string>>;
 }
 
 export type MobileModelPageAction =
   | { kind: "query"; query: string }
   | { kind: "toggleSection"; key: string }
   | { kind: "toggleFold"; providerId: string; expanded: boolean }
-  | { kind: "setActive"; key: string | null };
+  | { kind: "setActive"; key: string | null }
+  | { kind: "showAccount"; agentId: string; accountId: string };
 
 export interface MobileProfilesSection {
   kind: "profiles";
@@ -83,6 +88,8 @@ export type MobileModelPageProjection<TProfile extends NavigableProfileRow = Nav
       showSectionHeaders: boolean;
       /** What the open section lists, or `null` when every section is collapsed. */
       body: MobileModelBody<TProfile> | null;
+      /** The accounts above the open agent's models. */
+      accounts: ModelPickerAccounts | null;
       /** The selected model's row in the open list, which opens already in view. */
       selectedIndex: number | null;
     }
@@ -104,6 +111,7 @@ export function createMobileModelPageState<TProfile extends NavigableProfileRow>
     expandedKey: resolveInitialExpandedKey(input),
     foldOverrides: {},
     activeKey: null,
+    shownAccounts: {},
   };
 }
 
@@ -127,6 +135,12 @@ export function reduceMobileModelPage(
       };
     case "setActive":
       return state.activeKey === action.key ? state : { ...state, activeKey: action.key };
+    case "showAccount":
+      return {
+        ...state,
+        shownAccounts: { ...state.shownAccounts, [action.agentId]: action.accountId },
+        activeKey: null,
+      };
   }
 }
 
@@ -225,12 +239,14 @@ export function projectMobileModelPage<TProfile extends NavigableProfileRow>(
   for (const section of sections) {
     section.expanded = section.key === expandedKey;
   }
-  const body = expandedKey === null ? null : buildSectionBody(input, state, expandedKey);
+  const open = expandedKey === null ? null : buildSectionBody(input, state, expandedKey);
+  const body = open?.body ?? null;
   return {
     kind: "browse",
     sections,
     showSectionHeaders,
     body,
+    accounts: open?.accounts ?? null,
     selectedIndex: body ? findSelectedIndex(body, input) : null,
   };
 }
@@ -238,7 +254,7 @@ export function projectMobileModelPage<TProfile extends NavigableProfileRow>(
 function resolveInitialExpandedKey<TProfile extends NavigableProfileRow>(
   input: MobileModelPageInput<TProfile>,
 ): string {
-  const selected = input.providers.find((provider) => provider.id === input.selectedProvider);
+  const selected = input.providers.find((provider) => listsEntry(provider, input.selectedProvider));
   if (selected) return selected.id;
   if (input.showProfilesSection !== false && (input.profiles?.length ?? 0) > 0) {
     return MODEL_PICKER_PROFILES_RAIL_KEY;
@@ -279,12 +295,10 @@ function buildSectionBody<TProfile extends NavigableProfileRow>(
   input: MobileModelPageInput<TProfile>,
   state: MobileModelPageState,
   expandedKey: string,
-): MobileModelBody<TProfile> | null {
+): { body: MobileModelBody<TProfile>; accounts: ModelPickerAccounts | null } | null {
   if (expandedKey === MODEL_PICKER_PROFILES_RAIL_KEY) {
-    return {
-      kind: "profiles",
-      items: buildMobileProfileListItems(input.profiles ?? [], input.canCreateProfile),
-    };
+    const items = buildMobileProfileListItems(input.profiles ?? [], input.canCreateProfile);
+    return { body: { kind: "profiles", items }, accounts: null };
   }
   const provider = input.providers.find((entry) => entry.id === expandedKey);
   if (!provider) return null;
@@ -304,10 +318,11 @@ function buildSectionBody<TProfile extends NavigableProfileRow>(
       focus: "list",
       activeKey: null,
       foldOverrides: state.foldOverrides,
+      shownAccounts: state.shownAccounts,
     },
   );
   if (picker.pane.kind === "search" || picker.pane.kind === "noMatches") return null;
-  return picker.pane;
+  return { body: picker.pane, accounts: picker.accounts };
 }
 
 function findSelectedIndex<TProfile extends NavigableProfileRow>(
@@ -340,6 +355,7 @@ function toPickerState(state: MobileModelPageState): ModelPickerState {
     focus: "list",
     activeKey: null,
     foldOverrides: state.foldOverrides,
+    shownAccounts: state.shownAccounts,
   };
 }
 

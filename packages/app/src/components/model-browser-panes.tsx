@@ -42,6 +42,7 @@ import {
   ModelSearchNoMatches,
   ProviderErrorEmptyState,
 } from "@/components/model-browser";
+import { ModelAccountBar } from "@/components/model-account-bar";
 import { focusedModelBrowserControlOwnsEnter } from "@/components/model-browser-focus";
 import {
   createModelPickerState,
@@ -71,6 +72,7 @@ import type { KeyboardInputEvent } from "@/keyboard";
 import { KeyboardToggleClose } from "@/hooks/use-keyboard-toggle";
 import { useCurrentOverlayLayer } from "@/lib/overlay-root";
 import type { ModelFoldKind } from "@/provider-selection/model-curation";
+import { groupProviderAccounts, pickAccountModel } from "@/provider-selection/provider-accounts";
 import type { ProviderSelectorProvider } from "@/provider-selection/provider-selection";
 import { useProviderSettingsStore } from "@/stores/provider-settings-store";
 import { ICON_SIZE, type Theme } from "@/styles/theme";
@@ -96,6 +98,8 @@ type KeyboardHandler = (event: KeyboardInputEvent) => boolean;
 
 export interface ModelPickerActions {
   onSelect: (provider: string, modelId: string) => void;
+  /** Selects without closing the picker, as choosing an account does. */
+  onSwitch?: (provider: string, modelId: string) => void;
   onApplyProfile?: (profileId: string) => void;
   onEditProfiles?: () => void;
   onCreateProfile?: (seed: AgentProfileSeed) => Promise<AgentProfile | null> | void;
@@ -138,7 +142,7 @@ export function DesktopModelPicker({
 }: DesktopModelPickerProps) {
   const input = useMemo<ModelPickerInput<AgentProfilePickerRow>>(
     () => ({
-      providers,
+      providers: groupProviderAccounts(providers),
       profiles: profiles?.rows ?? null,
       canCreateProfile: Boolean(actions.onEditProfiles),
       selectedProvider,
@@ -316,6 +320,26 @@ function ModelPickerBody({
     [dispatch],
   );
 
+  const { onSwitch } = actions;
+  const chooseAccount = useCallback(
+    (agentId: string, accountId: string) => {
+      dispatch({ kind: "showAccount", agentId, accountId });
+      focusSearch();
+      const accounts = input.providers.find((entry) => entry.id === agentId)?.accounts ?? [];
+      const selected = { provider: input.selectedProvider, model: input.selectedModel };
+      const picked = pickAccountModel(accounts, accountId, selected);
+      if (picked) onSwitch?.(picked.provider, picked.modelId);
+    },
+    [dispatch, focusSearch, input, onSwitch],
+  );
+  const accountBar = useMemo(
+    () =>
+      projection.accounts ? (
+        <ModelAccountBar accounts={projection.accounts} onChoose={chooseAccount} />
+      ) : null,
+    [chooseAccount, projection.accounts],
+  );
+
   const isSearching = projection.pane.kind === "search" || projection.pane.kind === "noMatches";
   let body: ReactNode;
   if (isSearching || projection.layout === "singlePane") {
@@ -329,6 +353,7 @@ function ModelPickerBody({
         onToggleFold={handleToggleFold}
         onActivate={handleActivate}
         actions={stableActions}
+        accountBar={accountBar}
       />
     );
   } else {
@@ -344,6 +369,7 @@ function ModelPickerBody({
           onToggleFold={handleToggleFold}
           onActivate={handleActivate}
           actions={stableActions}
+          accountBar={accountBar}
         />
       </View>
     );
@@ -596,8 +622,10 @@ function ListPane({
   onToggleFold,
   onActivate,
   actions,
+  accountBar,
 }: {
   projection: ModelPickerProjection<AgentProfilePickerRow>;
+  accountBar: ReactNode;
   pickerHeight: number;
   /** Each query is a new result list, which opens at its top. */
   query: string;
@@ -684,6 +712,7 @@ function ListPane({
   return (
     <View style={styles.listPane} testID="model-picker-list">
       <ListPaneHeader pane={pane} serverId={serverId} onEditProfiles={actions.onEditProfiles} />
+      {accountBar}
       {entries.length > 0 ? (
         <PaneFlatList
           key={paneListKey}

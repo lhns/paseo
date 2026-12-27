@@ -174,6 +174,7 @@ function DesktopCombinedModelSelector({
         profiles={profiles}
         serverId={serverId}
         onSelect={actions.handleSelect}
+        onSwitch={onSelect}
         onApplyProfile={actions.handleApplyProfile}
         onEditProfiles={onEditProfiles ? actions.handleEditProfiles : undefined}
         onCreateProfile={onCreateProfile ? actions.handleCreateProfile : undefined}
@@ -258,6 +259,7 @@ function CompactCombinedModelSelector({
   const pickerActions = useMemo<ModelPickerActions>(
     () => ({
       onSelect: actions.handleSelect,
+      onSwitch: onSelect,
       onApplyProfile: actions.handleApplyProfile,
       onEditProfiles: onEditProfiles ? actions.handleEditProfiles : undefined,
       onCreateProfile: onCreateProfile ? actions.handleCreateProfile : undefined,
@@ -265,7 +267,15 @@ function CompactCombinedModelSelector({
       onRetryProvider,
       isRetryingProvider,
     }),
-    [actions, isRetryingProvider, onCreateProfile, onEditProfile, onEditProfiles, onRetryProvider],
+    [
+      actions,
+      isRetryingProvider,
+      onCreateProfile,
+      onEditProfile,
+      onEditProfiles,
+      onRetryProvider,
+      onSelect,
+    ],
   );
 
   // Escape clears the search first, then closes the sheet; arrows and Enter pick rows.

@@ -72,6 +72,7 @@ test("restores the remembered model when a provider recovers after New workspace
     label: "Remembered provider",
     models: [{ id: MODEL, label: LABEL, description: "Model restoration diagnostic" }],
     command: [process.execPath],
+    alone: true,
   });
   const client = await connectDaemonClient<DaemonClient>({ clientIdPrefix: "model-recovery" });
   try {

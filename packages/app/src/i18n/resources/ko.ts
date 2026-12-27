@@ -2119,6 +2119,7 @@ export const ko: TranslationResources = {
     },
   },
   providerSelection: {
+    defaultAccount: "기본",
     defaultModel: "기본값",
     selectModel: "모델 선택",
     loading: "불러오는 중...",

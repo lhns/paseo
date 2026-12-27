@@ -2128,6 +2128,7 @@ export const ptBR: TranslationResources = {
     },
   },
   providerSelection: {
+    defaultAccount: "Padrão",
     defaultModel: "Padrão",
     selectModel: "Selecionar modelo",
     loading: "Carregando...",
