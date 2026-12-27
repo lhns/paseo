@@ -46,12 +46,10 @@ async function sidebarDragGeometry(page: Page) {
       const overSidebar = rect.left < contentRect.right && rect.right > contentRect.left;
       if (overSidebar && rect.height > 0) dragRegions.push({ top: rect.top, bottom: rect.bottom });
     }
-    const buttonAppRegions = ["menu-button", "sidebar-search", "sidebar-global-new-workspace"].map(
-      (testID) => {
-        const button = document.querySelector<HTMLElement>(`[data-testid="${testID}"]`);
-        return button ? getComputedStyle(button).getPropertyValue("-webkit-app-region") : null;
-      },
-    );
+    const buttonAppRegions = ["menu-button", "sidebar-search"].map((testID) => {
+      const button = document.querySelector<HTMLElement>(`[data-testid="${testID}"]`);
+      return button ? getComputedStyle(button).getPropertyValue("-webkit-app-region") : null;
+    });
     return { contentTop: contentRect.top, dragRegions, buttonAppRegions };
   });
 }
@@ -71,7 +69,7 @@ for (const host of CUSTOM_CHROME_HOSTS) {
       for (const region of geometry.dragRegions) {
         expect(region.bottom).toBeLessThanOrEqual(geometry.contentTop + 1);
       }
-      expect(geometry.buttonAppRegions).toEqual(["no-drag", "no-drag", "no-drag"]);
+      expect(geometry.buttonAppRegions).toEqual(["no-drag", "no-drag"]);
     });
   });
 }

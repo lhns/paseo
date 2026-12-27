@@ -1538,6 +1538,7 @@ export const ja: TranslationResources = {
     sections: {
       search: "検索",
       schedules: "スケジュール",
+      projects: "プロジェクト",
     },
     worktreeSetup: {
       title: "ワークツリースクリプトを設定",

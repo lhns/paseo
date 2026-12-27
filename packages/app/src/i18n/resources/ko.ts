@@ -1531,6 +1531,7 @@ export const ko: TranslationResources = {
     sections: {
       search: "검색",
       schedules: "예약",
+      projects: "프로젝트",
     },
     worktreeSetup: {
       title: "워크트리 스크립트 설정",

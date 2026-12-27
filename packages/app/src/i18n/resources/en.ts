@@ -1535,6 +1535,7 @@ export const en = {
     sections: {
       search: "Search",
       schedules: "Schedules",
+      projects: "Projects",
     },
     worktreeSetup: {
       title: "Set up worktree scripts",
