@@ -4,6 +4,8 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ja: TranslationResources = {
   schedules: {
+    needsProject:
+      "スケジュールはプロジェクト内で実行されます。先にプロジェクトを追加してください。",
     title: "スケジュール",
     active: "有効",
     ended: "終了",

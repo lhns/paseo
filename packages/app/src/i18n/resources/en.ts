@@ -3,6 +3,7 @@ import { pluginGallery } from "./plugin-gallery";
 
 export const en = {
   schedules: {
+    needsProject: "A schedule runs in a project. Add one first.",
     title: "Schedules",
     active: "Active",
     ended: "Ended",

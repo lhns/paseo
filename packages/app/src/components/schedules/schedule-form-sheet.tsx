@@ -44,6 +44,7 @@ import {
 import { useScheduleMutations } from "@/hooks/use-schedule-mutations";
 import { useAggregatedAgents } from "@/hooks/use-aggregated-agents";
 import { useProjects } from "@/hooks/use-projects";
+import { useAddProjectFlowStore } from "@/stores/add-project-flow-store";
 import { useHosts } from "@/runtime/host-runtime";
 import { useSessionStore } from "@/stores/session-store";
 import { buildScheduleProjectTargets } from "@/schedules/schedule-project-targets";
@@ -243,7 +244,7 @@ function OpenScheduleFormSheet({
 }: ScheduleFormSheetProps & { onDismiss: () => void }): ReactElement {
   const { t } = useTranslation();
   const controlSize: ControlSize = "md";
-  const { projects } = useProjects();
+  const { projects, isLoading: isLoadingProjects } = useProjects();
   const hostProfiles = useHosts();
   const hosts = useStoreWithEqualityFn(
     useSessionStore,
@@ -279,6 +280,17 @@ function OpenScheduleFormSheet({
   const cadenceError =
     state.cadence.type === "cron" ? validateCron(state.cadence.expression) : null;
   const canSubmit = state.canSubmit && cadenceError === null && !isSubmitting;
+  // Without a project a new schedule has nowhere to run: the way to a first one stands where
+  // its fields and Create would.
+  const needsProject =
+    mode === "create" &&
+    state.targetKind !== "agent" &&
+    !isLoadingProjects &&
+    projectTargets.length === 0;
+  const handleAddProject = useCallback(() => {
+    onClose();
+    useAddProjectFlowStore.getState().open();
+  }, [onClose]);
   const agentTargetLabel = useMemo(() => {
     if (!schedule || schedule.target.type !== "agent") {
       return null;
@@ -423,19 +435,30 @@ function OpenScheduleFormSheet({
         >
           {t("common.actions.cancel")}
         </Button>
-        <Button
-          style={styles.footerButton}
-          variant="default"
-          onPress={handleSubmitPress}
-          disabled={!canSubmit}
-          loading={isSubmitting}
-          testID="schedule-form-submit"
-        >
-          {mode === "edit" ? t("schedules.save") : t("schedules.create")}
-        </Button>
+        {needsProject ? (
+          <Button
+            style={styles.footerButton}
+            variant="default"
+            onPress={handleAddProject}
+            testID="schedule-add-project"
+          >
+            {t("sidebar.actions.addProject")}
+          </Button>
+        ) : (
+          <Button
+            style={styles.footerButton}
+            variant="default"
+            onPress={handleSubmitPress}
+            disabled={!canSubmit}
+            loading={isSubmitting}
+            testID="schedule-form-submit"
+          >
+            {mode === "edit" ? t("schedules.save") : t("schedules.create")}
+          </Button>
+        )}
       </View>
     ),
-    [canSubmit, handleSubmitPress, isSubmitting, mode, onClose, t],
+    [canSubmit, handleAddProject, handleSubmitPress, isSubmitting, mode, needsProject, onClose, t],
   );
 
   return (
@@ -447,15 +470,19 @@ function OpenScheduleFormSheet({
       footer={footer}
       testID="schedule-form-sheet"
     >
-      <ScheduleFormFields
-        model={model}
-        state={state}
-        providerSnapshot={providerSnapshot}
-        agentTargetLabel={agentTargetLabel}
-        controlSize={controlSize}
-        cadenceError={cadenceError}
-        mutationServerId={mutationServerId}
-      />
+      {needsProject ? (
+        <Text style={styles.needsProject}>{t("schedules.needsProject")}</Text>
+      ) : (
+        <ScheduleFormFields
+          model={model}
+          state={state}
+          providerSnapshot={providerSnapshot}
+          agentTargetLabel={agentTargetLabel}
+          controlSize={controlSize}
+          cadenceError={cadenceError}
+          mutationServerId={mutationServerId}
+        />
+      )}
     </AdaptiveModalSheet>
   );
 }
@@ -1068,6 +1095,12 @@ const styles = StyleSheet.create((theme) => {
   const geometry = createControlGeometry(theme);
 
   return {
+    needsProject: {
+      color: theme.colors.foreground,
+      fontSize: theme.fontSize.base,
+      textAlign: "center",
+      paddingVertical: theme.spacing[4],
+    },
     multilineInput: {
       minHeight: 96,
     },
