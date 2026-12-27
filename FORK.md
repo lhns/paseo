@@ -26,7 +26,7 @@ Based on v0.22.2 (9e2f43e).
 | No "Set up worktree scripts" card                                                                                                               | done    |
 | No voice buttons where the host has no voice                                                                                                    | done    |
 | "Done" in Agent settings on the phone                                                                                                           | done    |
-| New schedule offers "New project" if there is none                                                                                              | planned |
+| New schedule offers "New project" if there is none                                                                                              | done    |
 | Output of a terminal can't read the clipboard                                                                                                   | planned |
 
 ## Then

@@ -4,6 +4,7 @@ import { pluginSettings } from "./plugin-settings";
 
 export const fr: TranslationResources = {
   schedules: {
+    needsProject: "Une planification s'exécute dans un projet. Ajoutez-en un d'abord.",
     title: "Planifications",
     active: "Actives",
     ended: "Terminées",

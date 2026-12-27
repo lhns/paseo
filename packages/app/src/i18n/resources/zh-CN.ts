@@ -4,6 +4,7 @@ import { pluginSettings } from "./plugin-settings";
 
 export const zhCN: TranslationResources = {
   schedules: {
+    needsProject: "计划任务在项目中运行。请先添加一个项目。",
     title: "计划任务",
     active: "生效中",
     ended: "已结束",

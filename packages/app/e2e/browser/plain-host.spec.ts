@@ -1,4 +1,5 @@
 import { expect, test } from "../support/fixtures";
+import { gotoAppShell } from "../support/helpers/app";
 import { expectComposerVisible } from "../support/helpers/composer";
 import { waitForConfirm } from "../support/helpers/confirm-dialog";
 import { gotoWorkspace } from "../support/helpers/launcher";
@@ -88,4 +89,13 @@ test("Agent settings on a phone closes with Done", async ({ page }) => {
   } finally {
     await chat.cleanup();
   }
+});
+
+test("a new schedule without any project offers to add one", async ({ page }) => {
+  await gotoAppShell(page);
+  await page.locator('[data-testid="sidebar-schedules"]:visible').click();
+  await page.getByTestId("schedules-empty-new").click();
+  await page.getByTestId("schedule-add-project").click();
+  await expect(page.getByTestId("schedule-form-sheet")).toHaveCount(0);
+  await expect(page.getByTestId("add-project-flow")).toBeVisible();
 });
