@@ -21,6 +21,7 @@ import {
 } from "@/components/mobile-model-page";
 import { MOBILE_MODEL_PAGE_KEYBOARD_KEYS } from "@/components/mobile-model-page-view";
 import { SettingsCard, SettingsDetailRow } from "@/components/settings";
+import { Button } from "@/components/ui/button";
 import type { ContextBridge } from "@/components/ui/isolated-bottom-sheet-modal";
 import type { KeyboardInputEvent } from "@/keyboard";
 import type { ProviderSelectorProvider } from "@/provider-selection/provider-selection";
@@ -245,7 +246,12 @@ export function AgentSettingsDrawer({
   const footer = useMemo(() => {
     switch (page.kind) {
       case "home":
-        return null;
+        // Changes apply as they are made: this only closes.
+        return (
+          <Button style={styles.done} onPress={close} testID="agent-settings-done">
+            {t("settings.shortcuts.actions.done")}
+          </Button>
+        );
       case "model": {
         let placeholder = t("modelSelector.searchPlaceholder");
         if (profiles && profiles.rows.length > 0) {
@@ -276,6 +282,7 @@ export function AgentSettingsDrawer({
     }
   }, [
     canSwitchProvider,
+    close,
     controls,
     modelPage.query,
     modelPage.searchKey,
@@ -470,6 +477,9 @@ const styles = StyleSheet.create((theme) => ({
     paddingTop: 0,
     paddingBottom: 0,
     gap: 0,
+  },
+  done: {
+    flex: 1,
   },
   topStack: {
     gap: theme.spacing[3],
