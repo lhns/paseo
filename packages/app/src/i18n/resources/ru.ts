@@ -1596,6 +1596,7 @@ export const ru: TranslationResources = {
         runningAgentCount_few: "{{count}} работающих агента",
         runningAgentCount_many: "{{count}} работающих агентов",
         runningAgentCount_other: "работающих агентов: {{count}}",
+        chatsStayGone: "Если добавить проект снова, его чаты не вернутся.",
         removeConfirm: "Удалить",
         cancel: "Отмена",
       },

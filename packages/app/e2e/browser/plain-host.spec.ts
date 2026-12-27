@@ -1,8 +1,10 @@
 import { expect, test } from "../support/fixtures";
 import { expectComposerVisible } from "../support/helpers/composer";
+import { waitForConfirm } from "../support/helpers/confirm-dialog";
 import { gotoWorkspace } from "../support/helpers/launcher";
 import { seedMockAgentWorkspace } from "../support/helpers/mock-agent";
 import { getServerId } from "../support/helpers/server-id";
+import { openProjectContextMenu } from "../support/helpers/sidebar";
 
 test("the sidebar is headed Projects, and each project has its own button", async ({ page }) => {
   const chat = await seedMockAgentWorkspace({ repoPrefix: "projects-heading-", title: "Heading" });
@@ -24,6 +26,25 @@ test("a phone names no host while there is only one", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expectComposerVisible(page);
     await expect(page.getByTestId(`host-badge-${getServerId()}`)).toHaveCount(0);
+  } finally {
+    await chat.cleanup();
+  }
+});
+
+test("removing a project asks in the app and says its chats don't come back", async ({ page }) => {
+  const chat = await seedMockAgentWorkspace({ repoPrefix: "remove-note-", title: "Removal" });
+  try {
+    await gotoWorkspace(page, chat.workspaceId);
+    const row = page.locator('[data-testid^="sidebar-project-row-"]').first();
+    const testId = await row.getAttribute("data-testid");
+    const viewKey = testId!.replace("sidebar-project-row-", "");
+    await openProjectContextMenu(page, viewKey);
+    const asked = waitForConfirm(page);
+    await page.getByTestId(`sidebar-project-menu-remove-${viewKey}`).click();
+    const prompt = await asked;
+    expect(prompt.message()).toContain("Adding the project again doesn't bring its chats back.");
+    await prompt.dismiss();
+    await expect(row).toBeVisible();
   } finally {
     await chat.cleanup();
   }

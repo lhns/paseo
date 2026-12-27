@@ -1596,6 +1596,7 @@ export const fr: TranslationResources = {
         agentCount_other: "{{count}} agents",
         runningAgentCount_one: "{{count}} agent en cours",
         runningAgentCount_other: "{{count}} agents en cours",
+        chatsStayGone: "Ajouter à nouveau le projet ne fait pas revenir ses conversations.",
         removeConfirm: "Retirer",
         cancel: "Annuler",
       },
