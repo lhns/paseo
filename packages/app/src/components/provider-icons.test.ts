@@ -42,6 +42,16 @@ describe("useProviderIcon", () => {
     });
   });
 
+  it("gives an account's entry its agent's icon", () => {
+    replaceProviderSnapshotIcons("server-1", [{ provider: "claude-work", extends: "claude" }]);
+
+    const icon = (provider: string) =>
+      renderHook(() => useProviderIcon(provider, "server-1")).result.current;
+
+    expect(icon("claude-work")).toBe(icon("claude"));
+    expect(icon("claude-work")).not.toBe(Bot);
+  });
+
   it("uses the normal Bot fallback without snapshot SVG metadata", () => {
     replaceProviderSnapshotIcons("server-1", [{ provider: "plain-provider" }]);
 
