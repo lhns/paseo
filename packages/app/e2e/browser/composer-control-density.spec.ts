@@ -20,6 +20,7 @@ import {
 import { clickNewChat, gotoWorkspace } from "../support/helpers/launcher";
 import { openAgentRoute, seedMockAgentWorkspace } from "../support/helpers/mock-agent";
 import { seedWorkspace, type SeededWorkspace } from "../support/helpers/seed-client";
+import { reportHostVoice } from "../support/helpers/voice-capabilities";
 
 const SETTLE_MS = 300;
 const TRAILING_ACTION_SETTLE_MS = 200;
@@ -46,6 +47,10 @@ async function seedSettledMockAgent(workspace: SeededWorkspace, title: string) {
 function visibleAgentTab(page: import("@playwright/test").Page, agentId: string) {
   return page.getByTestId(`workspace-tab-agent_${agentId}`).filter({ visible: true }).first();
 }
+
+test.beforeEach(async ({ page }) => {
+  await reportHostVoice(page);
+});
 
 test.describe("Composer trailing action", () => {
   test.describe.configure({ timeout: 120_000 });

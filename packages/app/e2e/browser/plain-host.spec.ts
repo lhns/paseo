@@ -61,3 +61,17 @@ test("a project without worktree scripts gets no card about them", async ({ page
     await chat.cleanup();
   }
 });
+
+test("a host without voice gets no voice buttons", async ({ page }) => {
+  const chat = await seedMockAgentWorkspace({ repoPrefix: "no-voice-", title: "Voice" });
+  try {
+    // The test daemon has its speech features turned off.
+    await gotoWorkspace(page, chat.workspaceId);
+    await expectComposerVisible(page);
+    await expect(page.getByTestId("combined-model-selector").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start dictation" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Enable Voice mode" })).toHaveCount(0);
+  } finally {
+    await chat.cleanup();
+  }
+});

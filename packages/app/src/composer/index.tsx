@@ -192,6 +192,7 @@ import { ComposerGithubPicker } from "./github-picker";
 import { AttachmentLightbox, type ImageLightboxSource } from "@/components/attachment-lightbox";
 import { openExternalUrl } from "@/utils/open-external-url";
 import { useIsDictationReady } from "@/hooks/use-is-dictation-ready";
+import { isVoiceDisabled } from "@/utils/server-info-capabilities";
 import { useForgeSearchQuery } from "@/git/use-forge-search-query";
 import { useCheckoutStatusQuery } from "@/git/use-status-query";
 import { useCheckoutPrStatusQuery } from "@/git/use-pr-status-query";
@@ -962,6 +963,13 @@ function ComposerContentImpl({
     isConnected,
     agentDirectoryStatus,
   });
+
+  const isDictationDisabled = useSessionStore((state) =>
+    isVoiceDisabled(state.sessions[serverId]?.serverInfo, "dictation"),
+  );
+  const isVoiceModeDisabled = useSessionStore((state) =>
+    isVoiceDisabled(state.sessions[serverId]?.serverInfo, "voice"),
+  );
 
   const { settings: appSettings } = useAppSettings();
 
@@ -1909,7 +1917,7 @@ function ComposerContentImpl({
         isVoiceModeForAgent,
         hasAgent,
         isAgentRunning,
-        showVoice: mode.showVoice,
+        showVoice: mode.showVoice && !isVoiceModeDisabled,
       }) ? (
         <View style={styles.rightControls}>
           <ComposerVoiceModeButton
@@ -1932,6 +1940,7 @@ function ComposerContentImpl({
       isVoiceModeForAgent,
       isVoiceSwitching,
       mode.showVoice,
+      isVoiceModeDisabled,
       realtimeVoiceButtonStyle,
       t,
       voiceToggleKeys,
@@ -2321,6 +2330,7 @@ function ComposerContentImpl({
         onPasteImages={mode.showAttachments ? handleNativePasteImages : undefined}
         client={client}
         isReadyForDictation={isDictationReady}
+        isDictationDisabled={isDictationDisabled}
         placeholder={messagePlaceholder}
         autoFocus={messageInputAutoFocus}
         autoFocusKey={`${serverId}:${agentId}:${autoFocusKey ?? ""}`}
