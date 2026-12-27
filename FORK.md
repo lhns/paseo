@@ -12,22 +12,22 @@ Based on v0.22.2 (9e2f43e).
 
 ## First version
 
-| Change                                                                                                                                          | State   |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| The entries of one agent that extend it (`extends`) are its accounts: the model picker lists each agent once, with the account beside the model | done    |
-| An account's entry has its agent's icon and name, everywhere                                                                                    | done    |
-| Settings > Providers lists each agent once, with its accounts below it                                                                          | done    |
-| An account or agent chosen in a chat is what the next new tab starts with                                                                       | done    |
-| Import session lists each chat once, also with several accounts                                                                                 | done    |
-| The sidebar's heading is "Projects" while grouped by project, and each project has its own "+"                                                  | done    |
-| A workspace names its host only where that says something                                                                                       | done    |
-| Questions are dialogs of the app, never the browser's box                                                                                       | done    |
-| Removing a project says that its chats don't come back                                                                                          | done    |
-| No "Set up worktree scripts" card                                                                                                               | done    |
-| No voice buttons where the host has no voice                                                                                                    | done    |
-| "Done" in Agent settings on the phone                                                                                                           | done    |
-| New schedule offers "New project" if there is none                                                                                              | done    |
-| Output of a terminal can't read the clipboard                                                                                                   | planned |
+| Change                                                                                                                                          | State |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| The entries of one agent that extend it (`extends`) are its accounts: the model picker lists each agent once, with the account beside the model | done  |
+| An account's entry has its agent's icon and name, everywhere                                                                                    | done  |
+| Settings > Providers lists each agent once, with its accounts below it                                                                          | done  |
+| An account or agent chosen in a chat is what the next new tab starts with                                                                       | done  |
+| Import session lists each chat once, also with several accounts                                                                                 | done  |
+| The sidebar's heading is "Projects" while grouped by project, and each project has its own "+"                                                  | done  |
+| A workspace names its host only where that says something                                                                                       | done  |
+| Questions are dialogs of the app, never the browser's box                                                                                       | done  |
+| Removing a project says that its chats don't come back                                                                                          | done  |
+| No "Set up worktree scripts" card                                                                                                               | done  |
+| No voice buttons where the host has no voice                                                                                                    | done  |
+| "Done" in Agent settings on the phone                                                                                                           | done  |
+| New schedule offers "New project" if there is none                                                                                              | done  |
+| Output of a terminal can't read the clipboard                                                                                                   | done  |
 
 ## Then
 

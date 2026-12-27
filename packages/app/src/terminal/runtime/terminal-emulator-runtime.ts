@@ -1,4 +1,4 @@
-import { ClipboardAddon } from "@xterm/addon-clipboard";
+import { ClipboardAddon, type IClipboardProvider } from "@xterm/addon-clipboard";
 import { FitAddon } from "@xterm/addon-fit";
 import { ImageAddon } from "@xterm/addon-image";
 import { SearchAddon } from "@xterm/addon-search";
@@ -209,6 +209,17 @@ const browserClipboard: TerminalClipboard = {
   read: () => getBrowserClipboard()?.read() ?? rejectUnavailableClipboard(),
   writeText: (text) => getBrowserClipboard()?.writeText(text) ?? rejectUnavailableClipboard(),
 };
+
+// OSC 52 is part of the output, which anything run in the terminal writes: it may set the
+// clipboard, never read it.
+export function osc52Provider(clipboard: TerminalClipboard): IClipboardProvider {
+  return {
+    readText: () => "",
+    // As xterm's own: the system clipboard only. A refused write must not stall the output.
+    writeText: (selection, text) =>
+      `${selection}` === "c" ? clipboard.writeText(text).catch(() => {}) : undefined,
+  };
+}
 
 async function readClipboardImage(clipboard: TerminalClipboard): Promise<TerminalFile | null> {
   for (const item of await clipboard.read()) {
@@ -615,7 +626,7 @@ export class TerminalEmulatorRuntime {
     terminal.onScroll(() => {
       if (this.findQuery) this.emitFindResult();
     });
-    terminal.loadAddon(new ClipboardAddon());
+    terminal.loadAddon(new ClipboardAddon(undefined, osc52Provider(this.clipboard)));
     try {
       terminal.loadAddon(new LigaturesAddon());
     } catch {
