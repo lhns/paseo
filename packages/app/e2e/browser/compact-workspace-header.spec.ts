@@ -1,8 +1,14 @@
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect } from "../support/fixtures";
 import { pauseWorkspaceTerminalWorker } from "../support/helpers/workspace-setup";
-import { seedWorkspace } from "../support/helpers/seed-client";
-import { openAgentRoute } from "../support/helpers/mock-agent";
+import { seedWorkspace, type SeededWorkspace } from "../support/helpers/seed-client";
+import { gotoAppShell } from "../support/helpers/app";
+import { addConnectedHostAndReload } from "../support/helpers/hosts";
+import {
+  startIsolatedHostDaemon,
+  type IsolatedHostDaemon,
+} from "../support/helpers/isolated-host-daemon";
+import { buildAgentRoute, openAgentRoute } from "../support/helpers/mock-agent";
 import { getServerId } from "../support/helpers/server-id";
 import { expectOpenTabCount } from "../support/helpers/sheet";
 import {
@@ -26,6 +32,20 @@ const labels = {
   short: { title: "main", project: "Paseo" },
 };
 
+// The header names the host only while projects of several hosts are listed.
+let otherHost: IsolatedHostDaemon;
+let otherProject: SeededWorkspace;
+
+test.beforeAll(async () => {
+  otherHost = await startIsolatedHostDaemon("compact-header-other-host");
+  otherProject = await seedWorkspace({ repoPrefix: "other-host-", port: otherHost.port });
+});
+
+test.afterAll(async () => {
+  await otherProject?.cleanup();
+  await otherHost?.close();
+});
+
 async function openNamedWorkspace(page: Page, names: typeof labels.long) {
   const workspace = await seedWorkspace({ repoPrefix: "header-width-", title: names.title });
   try {
@@ -38,7 +58,14 @@ async function openNamedWorkspace(page: Page, names: typeof labels.long) {
       modeId: "load-test",
       model: "e2e-fast-stream",
     });
-    await openAgentRoute(page, { workspaceId: workspace.workspaceId, agentId: agent.id });
+    await gotoAppShell(page);
+    // Seeded hosts last one navigation, so the reload that adds it goes to the agent.
+    await addConnectedHostAndReload(page, {
+      serverId: otherHost.serverId,
+      port: otherHost.port,
+      label: "Other host",
+      destination: buildAgentRoute(workspace.workspaceId, agent.id),
+    });
     await expect(page.getByTestId("workspace-header-title")).toHaveText(names.title);
     await expect(page.getByTestId("workspace-header-subtitle")).toHaveText(names.project);
     await expect(
