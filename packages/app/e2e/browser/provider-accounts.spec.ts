@@ -1,8 +1,11 @@
 import { expect, type Page, test } from "../support/fixtures";
 import { openModelPicker } from "../support/helpers/agent-profiles";
+import { gotoAppShell, openSettings } from "../support/helpers/app";
 import { expectComposerVisible } from "../support/helpers/composer";
 import { clickNewChat, gotoWorkspace } from "../support/helpers/launcher";
 import { seedMockAgentWorkspace } from "../support/helpers/mock-agent";
+import { getServerId } from "../support/helpers/server-id";
+import { openSettingsHost, openSettingsHostSection } from "../support/helpers/settings";
 
 /** Claude with two further entries that extend it, as in docs/custom-providers.md. */
 test.use({
@@ -70,4 +73,22 @@ test("a phone lists the agent once too", async ({ page }) => {
   } finally {
     await chat.cleanup();
   }
+});
+
+test("Settings lists the agent once, with its accounts below it", async ({ page }) => {
+  await gotoAppShell(page);
+  await openSettings(page);
+  await openSettingsHost(page, getServerId());
+  await openSettingsHostSection(page, getServerId(), "providers");
+
+  const rows = page.getByTestId("provider-list").locator('[data-testid^="provider-row-claude"]');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("Claude");
+  await expect(rows.nth(1)).toContainText("Work");
+  await expect(rows.nth(1)).not.toContainText("Claude");
+  await expect(rows.nth(2)).not.toContainText("Claude");
+  // An agent that can be used comes before those that aren't installed or are off.
+  await expect(
+    page.getByTestId("provider-list").locator('[data-testid^="provider-row-"]').nth(3),
+  ).toHaveAttribute("data-testid", "provider-row-mock");
 });

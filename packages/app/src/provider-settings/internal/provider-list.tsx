@@ -12,6 +12,7 @@ import { useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 import { createCardRowGeometry } from "@/components/ui/control-geometry";
 import { buildProviderDefinitions } from "@/utils/provider-definitions";
 import { AddProviderSheet } from "./add-provider-sheet";
+import { arrangeProviderList } from "./list-arrangement";
 import { useProviderConfigActions, type ProviderEntry } from "./provider-config";
 import { ProviderGlyph } from "./provider-glyph";
 import { ProviderNotice } from "./provider-notice";
@@ -69,21 +70,19 @@ export function ProviderList({ serverId, onOpenProvider, sheetFrame }: ProviderL
   } else {
     body = (
       <SettingsCard testID="provider-list">
-        {definitions.map((definition) => {
-          const entry = entries?.find((candidate) => candidate.provider === definition.id);
-          if (!entry) return null;
-          return (
-            <ListedProvider
-              key={definition.id}
-              serverId={serverId}
-              entry={entry}
-              label={definition.label}
-              toggling={togglingProviderId === definition.id}
-              onOpen={onOpenProvider}
-              onToggle={setEnabled}
-            />
-          );
-        })}
+        {arrangeProviderList(definitions, entries ?? []).map((row) => (
+          <ListedProvider
+            key={row.entry.provider}
+            serverId={serverId}
+            entry={row.entry}
+            label={row.label}
+            accessibleName={row.fullLabel}
+            nested={row.nested}
+            toggling={togglingProviderId === row.entry.provider}
+            onOpen={onOpenProvider}
+            onToggle={setEnabled}
+          />
+        ))}
         <SettingsAddRow
           label={t("settings.providers.addProvider")}
           onPress={openAdd}
@@ -120,6 +119,8 @@ function ListedProvider({
   serverId,
   entry,
   label,
+  accessibleName,
+  nested,
   toggling,
   onOpen,
   onToggle,
@@ -127,6 +128,8 @@ function ListedProvider({
   serverId: string;
   entry: ProviderEntry;
   label: string;
+  accessibleName: string;
+  nested: boolean;
   toggling: boolean;
   onOpen: (provider: string) => void;
   onToggle: (provider: string, enabled: boolean) => void;
@@ -144,6 +147,8 @@ function ListedProvider({
     <ProviderRow
       provider={entry.provider}
       label={label}
+      accessibleName={accessibleName}
+      nested={nested}
       icon={icon}
       summary={readRowSummary(entry, installation)}
       enabled={entry.enabled}
