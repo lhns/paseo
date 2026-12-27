@@ -92,3 +92,22 @@ test("Settings lists the agent once, with its accounts below it", async ({ page 
     page.getByTestId("provider-list").locator('[data-testid^="provider-row-"]').nth(3),
   ).toHaveAttribute("data-testid", "provider-row-mock");
 });
+
+test("an account chosen inside a chat is what the next new tab starts with", async ({ page }) => {
+  const chat = await seedMockAgentWorkspace({ repoPrefix: "chat-choice-", title: "Choice" });
+  try {
+    await gotoWorkspace(page, chat.workspaceId);
+    await expectComposerVisible(page);
+    await openModelPicker(page);
+    const picker = page.getByTestId("combobox-desktop-container");
+    await picker.getByTestId("model-provider-claude").click();
+    await picker.getByTestId("model-account-claude-work").click();
+    await picker.locator('[data-testid^="model-row-claude-work-"]').first().click();
+    await expect(modelTrigger(page)).toContainText("· Work");
+
+    await clickNewChat(page);
+    await expect(modelTrigger(page)).toContainText("· Work");
+  } finally {
+    await chat.cleanup();
+  }
+});
