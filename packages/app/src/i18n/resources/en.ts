@@ -1538,12 +1538,6 @@ export const en = {
       schedules: "Schedules",
       projects: "Projects",
     },
-    worktreeSetup: {
-      title: "Set up worktree scripts",
-      description:
-        "Add setup commands so new worktrees can install dependencies and prepare themselves automatically.",
-      openProjectSettings: "Open project settings",
-    },
     project: {
       actions: {
         menu: "Project actions",

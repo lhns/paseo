@@ -1541,12 +1541,6 @@ export const ja: TranslationResources = {
       schedules: "スケジュール",
       projects: "プロジェクト",
     },
-    worktreeSetup: {
-      title: "ワークツリースクリプトを設定",
-      description:
-        "新しいワークツリーが依存関係をインストールして自動的に準備できるようにセットアップコマンドを追加してください。",
-      openProjectSettings: "プロジェクト設定を開く",
-    },
     project: {
       actions: {
         menu: "プロジェクトアクション",
