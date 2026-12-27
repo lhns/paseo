@@ -1576,6 +1576,7 @@ export const en = {
         agentCount_other: "{{count}} agents",
         runningAgentCount_one: "{{count}} running agent",
         runningAgentCount_other: "{{count}} running agents",
+        chatsStayGone: "Adding the project again doesn't bring its chats back.",
         removeConfirm: "Remove",
         cancel: "Cancel",
       },
