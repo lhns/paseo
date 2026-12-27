@@ -21,7 +21,7 @@ Based on v0.22.2 (9e2f43e).
 | Import session lists each chat once, also with several accounts                                                                                 | done    |
 | The sidebar's heading is "Projects" while grouped by project, and each project has its own "+"                                                  | done    |
 | A workspace names its host only where that says something                                                                                       | done    |
-| Questions are dialogs of the app, never the browser's box                                                                                       | planned |
+| Questions are dialogs of the app, never the browser's box                                                                                       | done    |
 | Removing a project says that its chats don't come back                                                                                          | planned |
 | No "Set up worktree scripts" card                                                                                                               | planned |
 | No voice buttons where the host has no voice                                                                                                    | planned |

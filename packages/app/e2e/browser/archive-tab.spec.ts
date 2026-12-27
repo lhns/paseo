@@ -36,6 +36,7 @@ import {
 import { expectComposerDraft, fillComposerDraft, submitMessage } from "../support/helpers/composer";
 import { awaitAssistantMessage, expectAgentIdle } from "../support/helpers/agent-stream";
 import { expectAgentTabActive } from "../support/helpers/launcher";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 test.describe("Archive tab reconciliation", () => {
   let client: Awaited<ReturnType<typeof connectSeedClient>>;
@@ -256,7 +257,7 @@ test.describe("Subagent tab close policy", () => {
         },
       ]);
 
-      page.once("dialog", (dialog) => void dialog.accept());
+      onceConfirm(page, (dialog) => void dialog.accept());
       await selectWorkspaceAgentTab(page, child.id);
       await closeActiveAgentWithShortcut(page, child.id);
 

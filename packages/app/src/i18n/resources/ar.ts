@@ -106,6 +106,7 @@ export const ar: TranslationResources = {
       save: "حفظ",
       back: "خلف",
       cancel: "يلغي",
+      confirm: "تأكيد",
       close: "يغلق",
       copy: "ينسخ",
       copyLine: "نسخ السطر",

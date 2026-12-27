@@ -19,6 +19,7 @@ import {
   waitForWorkspaceTabsVisible,
   dragTabIntoExplorer,
 } from "../support/helpers/workspace-tabs";
+import { waitForConfirm } from "../support/helpers/confirm-dialog";
 
 function explorerSidebar(page: Parameters<typeof ensureExplorerSidebar>[0]) {
   return page.getByTestId("workspace-explorer-sidebar").filter({ visible: true });
@@ -136,7 +137,7 @@ async function closeOtherExplorerTabs(page: Parameters<typeof ensureExplorerSide
     exact: true,
   });
   await files.click({ button: "right", position: { x: 12, y: 13 } });
-  const confirmation = page.waitForEvent("dialog").then((dialog) => {
+  const confirmation = waitForConfirm(page).then((dialog) => {
     expect(dialog.message()).toContain("close 1 tab");
     return dialog.accept();
   });

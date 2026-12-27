@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { sheetSettlePollIntervals, waitForSettledPosition } from "./sheet-layout";
+import { waitForConfirm } from "./confirm-dialog";
 
 /** A sheet tab's body, named after the tab it shows. */
 export function sheet(page: Page, label: string): Locator {
@@ -113,7 +114,7 @@ export async function expectDeclinedDiscardPrompt(
   page: Page,
   close: () => Promise<void>,
 ): Promise<void> {
-  const prompt = page.waitForEvent("dialog").then(async (dialog) => {
+  const prompt = waitForConfirm(page).then(async (dialog) => {
     const message = dialog.message();
     await dialog.dismiss();
     return message;

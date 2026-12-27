@@ -55,6 +55,7 @@ import {
   buildSettingsRoute,
 } from "@/utils/host-routes";
 import { getServerId } from "../support/helpers/server-id";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 const updatedSetup = ["npm install", "npm run build"];
 
@@ -372,7 +373,7 @@ test.describe("Projects settings — compact navigation", () => {
     await removeButton.scrollIntoViewIfNeeded();
     await expect(removeButton).toBeVisible();
 
-    page.once("dialog", (dialog) => dialog.accept());
+    onceConfirm(page, (dialog) => dialog.accept());
     await removeButton.click();
 
     await expect(page).toHaveURL(buildProjectsSettingsRoute(getServerId()));

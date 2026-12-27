@@ -45,6 +45,7 @@ import {
   openSettingsHostSection,
 } from "../support/helpers/settings";
 import { createTempDirectory, createTempGitRepo } from "../support/helpers/workspace";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 // Midnight's muted foreground (#9a9db0), which the step description is drawn in.
 const MIDNIGHT_MUTED_FOREGROUND = "rgb(154, 157, 176)";
@@ -96,7 +97,7 @@ test("a new user is walked through setup once", async ({ page }, testInfo) => {
 
       await openAddProvider(page);
       await installAcpCatalogProvider(page, "Junie");
-      page.once("dialog", (dialog) => void dialog.accept());
+      onceConfirm(page, (dialog) => void dialog.accept());
       await remove.click();
       await expect(detail).toHaveCount(0);
 

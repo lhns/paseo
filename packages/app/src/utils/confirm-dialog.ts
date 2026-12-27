@@ -1,4 +1,5 @@
 import { Alert } from "react-native";
+import { confirmInApp } from "@/components/confirm-dialog/store";
 import { getDesktopHost, type DesktopDialogAskOptions } from "@/desktop/host";
 import { isNative } from "@/constants/platform";
 
@@ -106,6 +107,14 @@ function showWebConfirmDialog(input: ConfirmDialogInput): boolean {
 export async function confirmDialog(input: ConfirmDialogInput): Promise<boolean> {
   if (isNative) {
     return showNativeConfirmDialog(input);
+  }
+
+  // Web and desktop: the app draws the dialog. The platform's box is what there is before the
+  // app has mounted.
+  const inApp = confirmInApp(input);
+  if (inApp) {
+    blurActiveWebElement();
+    return inApp;
   }
 
   const desktopResult = await showDesktopConfirmDialog(input);

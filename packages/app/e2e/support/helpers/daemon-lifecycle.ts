@@ -8,6 +8,7 @@ import { connectDaemonClient } from "./daemon-client-loader";
 import { openSettings } from "./app";
 import { openHostSection, openSettingsHost, seedSavedSettingsHosts } from "./settings";
 import type { IsolatedHostDaemon } from "./isolated-host-daemon";
+import { onceConfirm } from "./confirm-dialog";
 
 export async function openDaemonOverview(page: Page, daemon: IsolatedHostDaemon) {
   await seedSavedSettingsHosts(page, [
@@ -28,7 +29,7 @@ export async function restartDaemonInSettings(
     exact: true,
   });
   await expect(button).toBeEnabled();
-  page.once("dialog", (dialog) => dialog.accept());
+  onceConfirm(page, (dialog) => dialog.accept());
   await button.click();
   await expect(page.getByRole("button", { name: "Restarting...", exact: true })).toBeDisabled();
 }

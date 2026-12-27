@@ -3,6 +3,7 @@ import { expect, type Page } from "../fixtures";
 import { getServerId } from "./server-id";
 import { expectAppRoute } from "./route-assertions";
 import { escapeRegex } from "./regex";
+import { onceConfirm } from "./confirm-dialog";
 
 /**
  * Settings → Host → Plugins: the Installed and Browse tabs, the page menu, the install sheet and a
@@ -288,7 +289,7 @@ export async function closePluginLogs(page: Page): Promise<void> {
 
 /** Uninstall confirms first; uninstalling a plugin that is not in the directory returns to Plugins. */
 export async function removePluginFromPage(page: Page, name: string): Promise<void> {
-  page.once("dialog", (dialog) => dialog.accept());
+  onceConfirm(page, (dialog) => dialog.accept());
   await selectPluginPageAction(page, name, "Uninstall");
   await expectToast(page, `Uninstalled ${name}`);
   await expect(pluginPageName(page)).toHaveCount(0);

@@ -51,6 +51,7 @@ import {
   setRestartRecoveryEnabled,
   setIdleAgentRelease,
 } from "../support/helpers/settings";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 test.describe("Settings host page", () => {
   test("visits host settings and opens the label editor", async ({ page }) => {
@@ -100,7 +101,7 @@ test.describe("Settings host page", () => {
     await openSettingsHost(page, outdatedDaemon.serverId);
     await openHostSection(page, outdatedDaemon.serverId, "daemon");
 
-    page.once("dialog", (dialog) => dialog.accept());
+    onceConfirm(page, (dialog) => dialog.accept());
     const updateButton = page.getByTestId("host-page-update-button");
     await updateButton.click();
 

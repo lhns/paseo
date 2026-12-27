@@ -46,6 +46,7 @@ import {
   waitForSidebarHydration,
   waitForWorkspaceInSidebar,
 } from "../support/helpers/workspace-ui";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 async function clearIndexedDbDatabases(page: Page): Promise<void> {
   await page.evaluate(async () => {
@@ -288,7 +289,7 @@ test.describe("Workspace archive undo", () => {
     await page.keyboard.press("ControlOrMeta+b");
     await expect(workspaceRow(page, worktree.workspaceId)).not.toBeInViewport();
 
-    page.once("dialog", (dialog) => void dialog.accept());
+    onceConfirm(page, (dialog) => void dialog.accept());
     await pressArchiveShortcut(page);
 
     const toast = page.getByTestId("workspace-archived-toast");

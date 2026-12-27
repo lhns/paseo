@@ -25,6 +25,7 @@ import { gotoWorkspace, openNewTabMenuWithShortcut } from "../support/helpers/la
 import { openAgentRoute } from "../support/helpers/mock-agent";
 import { seedWorkspace } from "../support/helpers/seed-client";
 import { getVisibleWorkspaceAgentTabIds } from "../support/helpers/workspace-tabs";
+import { waitForConfirm } from "../support/helpers/confirm-dialog";
 
 const REOPEN_WEB_SHORTCUT = "Alt+Shift+T";
 
@@ -45,7 +46,7 @@ function batchArchivedTitles(count: number): string[] {
 }
 
 function acceptNextDialog(page: Page): Promise<void> {
-  return page.waitForEvent("dialog").then((dialog) => dialog.accept());
+  return waitForConfirm(page).then((dialog) => dialog.accept());
 }
 
 async function openPlusMenu(page: Page): Promise<Locator> {

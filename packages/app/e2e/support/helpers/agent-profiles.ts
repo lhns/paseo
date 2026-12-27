@@ -6,6 +6,7 @@ import { connectDaemonClient } from "./daemon-client-loader";
 import { getServerId } from "./server-id";
 import { expectAppRoute } from "./route-assertions";
 import { openSettingsHost } from "./settings";
+import { waitForConfirm } from "./confirm-dialog";
 
 // ─── Daemon-side seeding ───────────────────────────────────────────────────
 
@@ -244,12 +245,12 @@ export async function moveAgentProfileDown(page: Page, name: string): Promise<vo
 }
 
 /**
- * The remove confirmation is `window.confirm` on browser web, so the dialog is
- * consumed here — and its text is asserted, since naming the profile is the
+ * The remove confirmation is the app's dialog on web, and it is
+ * answered here — and its text is asserted, since naming the profile is the
  * whole point of confirming.
  */
 export async function removeAgentProfile(page: Page, name: string): Promise<void> {
-  const dialogMessage = page.waitForEvent("dialog").then(async (dialog) => {
+  const dialogMessage = waitForConfirm(page).then(async (dialog) => {
     const message = dialog.message();
     await dialog.accept();
     return message;
@@ -438,7 +439,7 @@ export async function duplicateOpenAgentProfileWithConfirm(
   page: Page,
   decision: "accept" | "dismiss",
 ): Promise<void> {
-  const dialogMessage = page.waitForEvent("dialog").then(async (dialog) => {
+  const dialogMessage = waitForConfirm(page).then(async (dialog) => {
     const message = dialog.message();
     if (decision === "accept") {
       await dialog.accept();
@@ -470,7 +471,7 @@ export async function removeOpenModalAgentProfileWithConfirm(
   page: Page,
   decision: "accept" | "dismiss",
 ): Promise<void> {
-  const dialogMessage = page.waitForEvent("dialog").then(async (dialog) => {
+  const dialogMessage = waitForConfirm(page).then(async (dialog) => {
     const message = dialog.message();
     if (decision === "accept") {
       await dialog.accept();
@@ -488,7 +489,7 @@ export async function switchSettingsSectionWithConfirm(
   sectionName: string,
   decision: "accept" | "dismiss",
 ): Promise<void> {
-  const dialogMessage = page.waitForEvent("dialog").then(async (dialog) => {
+  const dialogMessage = waitForConfirm(page).then(async (dialog) => {
     const message = dialog.message();
     if (decision === "accept") {
       await dialog.accept();
@@ -505,7 +506,7 @@ export async function browserBackWithConfirm(
   page: Page,
   decision: "accept" | "dismiss",
 ): Promise<void> {
-  const dialogMessage = page.waitForEvent("dialog").then(async (dialog) => {
+  const dialogMessage = waitForConfirm(page).then(async (dialog) => {
     const message = dialog.message();
     if (decision === "accept") {
       await dialog.accept();
@@ -523,7 +524,7 @@ export async function browserHistoryJumpWithConfirm(
   delta: number,
   decision: "accept" | "dismiss",
 ): Promise<void> {
-  const dialogMessage = page.waitForEvent("dialog").then(async (dialog) => {
+  const dialogMessage = waitForConfirm(page).then(async (dialog) => {
     const message = dialog.message();
     if (decision === "accept") {
       await dialog.accept();

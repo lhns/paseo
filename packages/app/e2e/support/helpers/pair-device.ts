@@ -13,6 +13,7 @@ import { wsRoutePatternForPort } from "./daemon-port";
 import { decodeWsTextFrame } from "./ws-frames";
 import { goToSetupStep, showSetupAgainFromSettings } from "./onboarding";
 import { buildSettingsHostSectionRoute } from "@/utils/host-routes";
+import { onceConfirm } from "./confirm-dialog";
 
 interface PairingHostInput {
   serverId: string;
@@ -249,7 +250,7 @@ export async function confirmTailscaleTurnOff(page: Page, address: string): Prom
 
 function answerNextDialog(page: Page, answer: "accept" | "dismiss"): Promise<string> {
   return new Promise((resolve) => {
-    page.once("dialog", async (dialog) => {
+    onceConfirm(page, async (dialog) => {
       resolve(dialog.message());
       await (answer === "accept" ? dialog.accept() : dialog.dismiss());
     });
