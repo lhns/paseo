@@ -75,3 +75,17 @@ test("a host without voice gets no voice buttons", async ({ page }) => {
     await chat.cleanup();
   }
 });
+
+test("Agent settings on a phone closes with Done", async ({ page }) => {
+  const chat = await seedMockAgentWorkspace({ repoPrefix: "phone-done-", title: "Done" });
+  try {
+    await gotoWorkspace(page, chat.workspaceId);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectComposerVisible(page);
+    await page.getByTestId("combined-model-selector").filter({ visible: true }).first().click();
+    await page.getByTestId("agent-settings-done").click();
+    await expect(page.getByTestId("agent-controls-model-sheet")).toHaveCount(0);
+  } finally {
+    await chat.cleanup();
+  }
+});
