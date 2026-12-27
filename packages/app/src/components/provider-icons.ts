@@ -1,5 +1,5 @@
 import { useStore } from "zustand";
-import { providerSnapshotIcons } from "@/data/provider-icons";
+import { providerSnapshotAgents, providerSnapshotIcons } from "@/data/provider-icons";
 import Bot from "lucide-react-native/icons/bot";
 import { createElement, useCallback, type ComponentType } from "react";
 import { SvgXml } from "react-native-svg";
@@ -101,10 +101,13 @@ function resolveProviderIcon(provider: string, svg?: string): ProviderIconCompon
 }
 
 export function useProviderIcon(provider: string, serverId?: string | null): ProviderIconComponent {
+  const agent = useStore(providerSnapshotAgents, (state) =>
+    serverId ? state.get(serverId)?.get(provider) : undefined,
+  );
   const svg = useStore(providerSnapshotIcons, (state) =>
     serverId ? state.get(serverId)?.get(provider) : undefined,
   );
-  return resolveProviderIcon(provider, svg);
+  return agent ? resolveProviderIcon(agent) : resolveProviderIcon(provider, svg);
 }
 
 /** Subscribe once for consumers that render a collection of providers. */
@@ -112,8 +115,16 @@ export function useProviderIcons(serverId?: string | null) {
   const icons = useStore(providerSnapshotIcons, (state) =>
     serverId ? state.get(serverId) : undefined,
   );
+  const agents = useStore(providerSnapshotAgents, (state) =>
+    serverId ? state.get(serverId) : undefined,
+  );
   return useCallback(
-    (provider: string) => resolveProviderIcon(provider, icons?.get(provider)),
-    [icons],
+    (provider: string) => {
+      const agent = agents?.get(provider);
+      return agent
+        ? resolveProviderIcon(agent)
+        : resolveProviderIcon(provider, icons?.get(provider));
+    },
+    [agents, icons],
   );
 }

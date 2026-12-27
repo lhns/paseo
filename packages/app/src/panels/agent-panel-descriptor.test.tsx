@@ -83,6 +83,12 @@ describe("shared agent descriptor", () => {
     });
   }
 
+  it("names an account's chats by the agent, not by the entry's id", () => {
+    expect(describeAgent({ provider: "claude-work", accountOf: "claude" })).toMatchObject({
+      subtitle: "Claude agent",
+    });
+  });
+
   it("keeps the normalized title and provider identity together", () => {
     expect(describeAgent()).toMatchObject({
       label: "Review checkout retries",
