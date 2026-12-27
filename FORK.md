@@ -24,7 +24,7 @@ Based on v0.22.2 (9e2f43e).
 | Questions are dialogs of the app, never the browser's box                                                                                       | done    |
 | Removing a project says that its chats don't come back                                                                                          | done    |
 | No "Set up worktree scripts" card                                                                                                               | done    |
-| No voice buttons where the host has no voice                                                                                                    | planned |
+| No voice buttons where the host has no voice                                                                                                    | done    |
 | "Done" in Agent settings on the phone                                                                                                           | planned |
 | New schedule offers "New project" if there is none                                                                                              | planned |
 | Output of a terminal can't read the clipboard                                                                                                   | planned |

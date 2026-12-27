@@ -48,3 +48,11 @@ export function resolveVoiceUnavailableMessage(params: {
   }
   return null;
 }
+
+/** Whether the host says it has no dictation or voice mode. A host that doesn't say may have it. */
+export function isVoiceDisabled(
+  serverInfo: DaemonServerInfo | null | undefined,
+  mode: VoiceReadinessMode,
+): boolean {
+  return getVoiceReadinessState({ serverInfo, mode })?.enabled === false;
+}
