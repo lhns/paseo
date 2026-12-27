@@ -49,3 +49,15 @@ test("removing a project asks in the app and says its chats don't come back", as
     await chat.cleanup();
   }
 });
+
+test("a project without worktree scripts gets no card about them", async ({ page }) => {
+  const chat = await seedMockAgentWorkspace({ repoPrefix: "no-setup-card-", title: "Card" });
+  try {
+    await gotoWorkspace(page, chat.workspaceId);
+    await expectComposerVisible(page);
+    await expect(page.getByTestId("sidebar-settings").first()).toBeVisible();
+    await expect(page.locator('[data-testid^="worktree-setup-callout-"]')).toHaveCount(0);
+  } finally {
+    await chat.cleanup();
+  }
+});
