@@ -18,7 +18,7 @@ Based on v0.22.2 (9e2f43e).
 | An account's entry has its agent's icon and name, everywhere                                                                                    | done    |
 | Settings > Providers lists each agent once, with its accounts below it                                                                          | done    |
 | An account or agent chosen in a chat is what the next new tab starts with                                                                       | done    |
-| Import session lists each chat once, also with several accounts                                                                                 | planned |
+| Import session lists each chat once, also with several accounts                                                                                 | done    |
 | The sidebar's heading is "Projects" while grouped by project, and each project has its own "+"                                                  | planned |
 | A workspace names its host only where that says something                                                                                       | planned |
 | Questions are dialogs of the app, never the browser's box                                                                                       | planned |

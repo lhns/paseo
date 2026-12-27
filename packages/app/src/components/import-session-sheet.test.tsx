@@ -736,6 +736,46 @@ describe("ImportSessionSheet", () => {
     await screen.findByText("Session z-ai");
   });
 
+  it("lists a chat that several accounts of an agent share once, under the agent", async () => {
+    const fetchRecentProviderSessions = vi.fn(
+      async (options: { providers?: string[] } | undefined) => {
+        const providerId = options?.providers?.[0] ?? "claude";
+        return {
+          requestId: `recent-${providerId}`,
+          entries: [
+            createProviderSessionEntry({
+              providerId,
+              providerHandleId: "shared-thread",
+              title: "Shared chat",
+            }),
+          ],
+        };
+      },
+    );
+    renderSheet(
+      { fetchRecentProviderSessions, importAgent: vi.fn() } as Pick<
+        DaemonClient,
+        "fetchRecentProviderSessions" | "importAgent"
+      >,
+      {
+        snapshot: {
+          supportsSnapshot: true,
+          entries: [
+            createSnapshotEntry("claude-work", { extends: "claude" }),
+            createSnapshotEntry("claude"),
+            createSnapshotEntry("claude-private", { extends: "claude" }),
+          ],
+        },
+      },
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByText("Shared chat")).toHaveLength(1);
+      expect(screen.getByTestId("import-session-session-claude-shared-thread")).toBeTruthy();
+    });
+    expect(fetchRecentProviderSessions).toHaveBeenCalledTimes(3);
+  });
+
   it("shows partial-failure note when one provider request fails but others succeed", async () => {
     const fetchRecentProviderSessions = vi.fn(
       async (options: { providers?: string[] } | undefined) => {
