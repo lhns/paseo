@@ -2144,6 +2144,7 @@ export const es: TranslationResources = {
     },
   },
   providerSelection: {
+    defaultAccount: "Predeterminada",
     defaultModel: "Por defecto",
     selectModel: "Seleccionar modelo",
     loading: "Cargando...",

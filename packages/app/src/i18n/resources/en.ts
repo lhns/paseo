@@ -2122,6 +2122,7 @@ export const en = {
     },
   },
   providerSelection: {
+    defaultAccount: "Default",
     defaultModel: "Default",
     selectModel: "Select model",
     loading: "Loading...",

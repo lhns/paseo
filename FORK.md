@@ -12,29 +12,29 @@ Based on v0.22.2 (9e2f43e).
 
 ## First version
 
-| Change | State |
-| --- | --- |
-| The entries of one agent that extend it (`extends`) are its accounts: the model picker lists each agent once, with the account beside the model | planned |
-| An account's entry has its agent's icon and name, everywhere | planned |
-| Settings > Providers lists each agent once, with its accounts below it | planned |
-| An account or agent chosen in a chat is what the next new tab starts with | planned |
-| Import session lists each chat once, also with several accounts | planned |
-| The sidebar's heading is "Projects" while grouped by project, and each project has its own "+" | planned |
-| A workspace names its host only where that says something | planned |
-| Questions are dialogs of the app, never the browser's box | planned |
-| Removing a project says that its chats don't come back | planned |
-| No "Set up worktree scripts" card | planned |
-| No voice buttons where the host has no voice | planned |
-| "Done" in Agent settings on the phone | planned |
-| New schedule offers "New project" if there is none | planned |
-| Output of a terminal can't read the clipboard | planned |
+| Change                                                                                                                                          | State   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| The entries of one agent that extend it (`extends`) are its accounts: the model picker lists each agent once, with the account beside the model | done    |
+| An account's entry has its agent's icon and name, everywhere                                                                                    | planned |
+| Settings > Providers lists each agent once, with its accounts below it                                                                          | planned |
+| An account or agent chosen in a chat is what the next new tab starts with                                                                       | planned |
+| Import session lists each chat once, also with several accounts                                                                                 | planned |
+| The sidebar's heading is "Projects" while grouped by project, and each project has its own "+"                                                  | planned |
+| A workspace names its host only where that says something                                                                                       | planned |
+| Questions are dialogs of the app, never the browser's box                                                                                       | planned |
+| Removing a project says that its chats don't come back                                                                                          | planned |
+| No "Set up worktree scripts" card                                                                                                               | planned |
+| No voice buttons where the host has no voice                                                                                                    | planned |
+| "Done" in Agent settings on the phone                                                                                                           | planned |
+| New schedule offers "New project" if there is none                                                                                              | planned |
+| Output of a terminal can't read the clipboard                                                                                                   | planned |
 
 ## Then
 
-| Change | State |
-| --- | --- |
+| Change                                                                                     | State   |
+| ------------------------------------------------------------------------------------------ | ------- |
 | Settings > Accounts: add, rename, sign in again and delete accounts, without a config file | planned |
-| Sign in to Claude and Codex in a dialog instead of a terminal | planned |
-| A missing sign-in is a sentence with a button in the chat, and the message is sent again | planned |
-| Add project > Clone: a name of one's own and a branch | planned |
-| A newer Paseo | planned |
+| Sign in to Claude and Codex in a dialog instead of a terminal                              | planned |
+| A missing sign-in is a sentence with a button in the chat, and the message is sent again   | planned |
+| Add project > Clone: a name of one's own and a branch                                      | planned |
+| A newer Paseo                                                                              | planned |

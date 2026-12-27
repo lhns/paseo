@@ -66,7 +66,7 @@ const LARGE_CATALOG = {
 
 test.describe("Cross-provider model search", () => {
   test("one query reaches every provider and names each result's provider", async ({ page }) => {
-    const provider = await seedModelProvider(STUDIO);
+    const provider = await seedModelProvider({ ...STUDIO, alone: true });
     const profile = await seedAgentProfiles([ROOT_VIEW_PROFILE]);
     const workspace = await seedWorkspace({ repoPrefix: "model-search-providers-" });
 
@@ -131,7 +131,7 @@ test.describe("Cross-provider model search", () => {
   test("desktop search keeps its frame stable and virtualizes a host-wide catalog", async ({
     page,
   }) => {
-    const provider = await seedModelProvider(LARGE_CATALOG);
+    const provider = await seedModelProvider({ ...LARGE_CATALOG, alone: true });
     const profile = await seedAgentProfiles([ROOT_VIEW_PROFILE]);
     const workspace = await seedWorkspace({ repoPrefix: "model-search-large-catalog-" });
 
@@ -200,7 +200,7 @@ test.describe("Cross-provider model search", () => {
   test("arrow keys move between the rail, the model list, and search results in the composer", async ({
     page,
   }) => {
-    const provider = await seedModelProvider(STUDIO);
+    const provider = await seedModelProvider({ ...STUDIO, alone: true });
     const profile = await seedAgentProfiles([
       {
         id: "agent_profile_e2e_arrows",
@@ -382,7 +382,7 @@ test.describe("Cross-provider model search", () => {
   test("choosing a model restores composer focus in workspace drafts and New Workspace", async ({
     page,
   }) => {
-    const provider = await seedModelProvider(STUDIO);
+    const provider = await seedModelProvider({ ...STUDIO, alone: true });
     const workspace = await seedWorkspace({ repoPrefix: "model-picker-focus-" });
 
     try {
@@ -419,7 +419,7 @@ test.describe("Cross-provider model search", () => {
   test("reopening a deep selected model lands at its scroll offset on the first paint on desktop and mobile", async ({
     page,
   }) => {
-    const provider = await seedModelProvider(LARGE_CATALOG);
+    const provider = await seedModelProvider({ ...LARGE_CATALOG, alone: true });
     const workspace = await seedWorkspace({ repoPrefix: "model-picker-initial-scroll-" });
 
     try {

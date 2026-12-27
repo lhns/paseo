@@ -318,7 +318,9 @@ requires_openai_auth = false
 
 ## Multiple profiles for the same provider
 
-You can create multiple entries that extend the same built-in provider. Each gets its own entry in the provider list with independent credentials, models, and environment.
+You can create multiple entries that extend the same built-in provider. Each has independent credentials, models, and environment.
+
+The app treats such an entry as an **account** of the agent it extends, and the agent's own entry as its default account. The model picker lists the agent once, with its accounts above the models, and Settings > Providers lists them below the agent. An account is named by its `label` without the agent's name where that only repeats it: "Claude (Work)" reads "Work".
 
 "Profile" here means a provider alias, and it is not an **Agent profile** — that is a named bundle of provider, model, mode, thinking option and features, stored under `daemon.agentProfiles`. See [glossary.md](glossary.md) for all four senses of the word.
 

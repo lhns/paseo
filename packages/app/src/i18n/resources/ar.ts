@@ -2125,6 +2125,7 @@ export const ar: TranslationResources = {
     },
   },
   providerSelection: {
+    defaultAccount: "الافتراضي",
     defaultModel: "تقصير",
     selectModel: "حدد النموذج",
     loading: "تحميل...",

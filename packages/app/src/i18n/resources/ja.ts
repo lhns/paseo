@@ -2115,6 +2115,7 @@ export const ja: TranslationResources = {
     },
   },
   providerSelection: {
+    defaultAccount: "デフォルト",
     defaultModel: "デフォルト",
     selectModel: "モデルを選択",
     loading: "読み込み中...",

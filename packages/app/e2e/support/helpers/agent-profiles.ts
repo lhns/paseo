@@ -112,10 +112,16 @@ export async function seedModelProvider(input: {
   models: SeededProviderModel[];
   extends?: "claude" | "pi";
   command?: string[];
+  /**
+   * The app lists an entry that extends Claude as an account of it. Turns Claude itself off, so
+   * that this entry stands alone.
+   */
+  alone?: boolean;
 }): Promise<HostSeed> {
   const client = await connectAgentProfilesClient();
   await client.patchDaemonConfig({
     providers: {
+      ...(input.alone ? { claude: { enabled: false } } : {}),
       [input.id]: {
         extends: input.extends ?? "claude",
         label: input.label,
@@ -128,6 +134,11 @@ export async function seedModelProvider(input: {
   });
   return {
     async restore() {
+      if (input.alone) {
+        await client
+          .patchDaemonConfig({ providers: { claude: { enabled: true } } })
+          .catch(() => undefined);
+      }
       await client.patchDaemonConfig({ removeProviders: [input.id] }).catch(() => undefined);
       await client.close().catch(() => undefined);
     },

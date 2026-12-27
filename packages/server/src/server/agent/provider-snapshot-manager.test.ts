@@ -2677,6 +2677,26 @@ describe("ProviderSnapshotManager cwd routing", () => {
     },
   );
 
+  test("says which built-in provider a configured entry extends", async () => {
+    const manager = new ProviderSnapshotManager({
+      logger: createTestLogger(),
+      providerOverrides: {
+        "claude-work": { extends: "claude", label: "Claude (Work)" },
+        "other-agent": { extends: "acp", label: "Other", command: ["other-agent"] },
+      },
+    });
+    try {
+      const entries = await manager.listProviders({ wait: false });
+      const extendsOf = (id: string) => entries.find((entry) => entry.provider === id)?.extends;
+      expect(extendsOf("claude-work")).toBe("claude");
+      expect(extendsOf("claude")).toBeUndefined();
+      expect(extendsOf("other-agent")).toBeUndefined();
+    } finally {
+      await manager.shutdown();
+      manager.destroy();
+    }
+  });
+
   test("registers and unregisters plugin providers without rebuilding built-in clients", async () => {
     let listener: ((event: ProviderEvent) => void) | null = null;
     const registration: ProviderRegistration = {

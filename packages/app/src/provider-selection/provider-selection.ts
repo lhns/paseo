@@ -42,6 +42,17 @@ export interface ProviderSelectorProvider {
   modelSelection: ProviderModelSelection;
   /** User-picked model IDs, in display order. Absent means the user picked none. */
   shownModels?: readonly string[];
+  /** The agent this entry is another account of. Absent for an agent's own entry. */
+  accountOf?: string;
+  /** Set where the picker lists an agent's entries as one; see `groupProviderAccounts`. */
+  accounts?: readonly ProviderAccount[];
+}
+
+export interface ProviderAccount {
+  /** The account's name beside the agent's, such as "Work". */
+  name: string;
+  /** The entry itself, which is what gets selected. */
+  provider: ProviderSelectorProvider;
 }
 
 export interface ProviderSelectionState {
@@ -159,6 +170,7 @@ export function buildSelectorProvider(
     label,
     modelSelection: buildEntryModelSelection(entry, label, isConnected),
     ...(entry.shownModels ? { shownModels: entry.shownModels } : {}),
+    ...(entry.extends ? { accountOf: entry.extends } : {}),
   };
 }
 
@@ -235,8 +247,12 @@ export function resolveSelectedModelLabel(input: {
   );
 }
 
-export function buildSelectedTriggerLabel(modelLabel: string): string {
-  return modelLabel;
+/** The closed picker: the model, and the account where there are several. */
+export function buildSelectedTriggerLabel(
+  modelLabel: string,
+  accountName: string | null = null,
+): string {
+  return accountName ? `${modelLabel} · ${accountName}` : modelLabel;
 }
 
 /**

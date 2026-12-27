@@ -68,6 +68,7 @@ import {
   useHardwareKeyboardPresent,
   type KeyboardInputEvent,
 } from "@/keyboard";
+import { selectedAccountName } from "@/provider-selection/provider-accounts";
 import {
   buildProviderQualifiedDescription,
   buildSelectedTriggerLabel,
@@ -378,12 +379,18 @@ export function useSelectedModelLabels({
       }),
     [isLoading, providers, selectedModel, selectedProvider],
   );
+  const accountName = useMemo(
+    () => selectedAccountName(providers, selectedProvider),
+    [providers, selectedProvider],
+  );
   const triggerLabel = useMemo(() => {
     const isPlaceholder =
       selectedModelLabel === t("modelSelector.loading") ||
       selectedModelLabel === t("modelSelector.selectModel");
-    return isPlaceholder ? selectedModelLabel : buildSelectedTriggerLabel(selectedModelLabel);
-  }, [selectedModelLabel, t]);
+    return isPlaceholder
+      ? selectedModelLabel
+      : buildSelectedTriggerLabel(selectedModelLabel, accountName);
+  }, [accountName, selectedModelLabel, t]);
   return { selectedModelLabel, triggerLabel };
 }
 
