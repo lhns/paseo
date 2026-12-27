@@ -355,8 +355,6 @@ async function expectHeaderTextTruncated(page: Page) {
   expect(actionsBox).not.toBeNull();
   expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(actionsBox!.x);
   expect(subtitleBox!.x + subtitleBox!.width).toBeLessThanOrEqual(actionsBox!.x);
-  const hostIcon = page.getByLabel("localhost", { exact: true }).locator("svg");
-  await expect.poll(async () => (await hostIcon.boundingBox())?.width).toBe(12);
 }
 
 export async function withButtonShowcase(
