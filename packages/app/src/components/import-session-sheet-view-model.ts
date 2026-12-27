@@ -97,14 +97,38 @@ export function aggregateSessionEntries(
   return collected;
 }
 
+/**
+ * Accounts of one agent can share its history, and then each lists the same chats. Each is shown
+ * once, under the agent's own entry where that lists it.
+ */
+export function listEachSessionOnce(
+  entries: ReadonlyArray<FetchRecentProviderSessionEntry>,
+  agentOfAccount: ReadonlyMap<string, string>,
+): FetchRecentProviderSessionEntry[] {
+  const listed = new Map<string, FetchRecentProviderSessionEntry>();
+  for (const entry of entries) {
+    const agent = agentOfAccount.get(entry.providerId) ?? entry.providerId;
+    const key = `${agent}:${entry.providerHandleId}`;
+    // A Map keeps the first position of a key, so replacing the row keeps the order.
+    if (!listed.has(key) || entry.providerId === agent) listed.set(key, entry);
+  }
+  return [...listed.values()];
+}
+
+/** `providers` names each query's provider, so that accounts of one agent count once. */
 export function sumFilteredAlreadyImportedCount(
   queries: ReadonlyArray<SessionsQueryResult>,
+  providers: ReadonlyArray<string> = [],
+  agentOfAccount: ReadonlyMap<string, string> = new Map(),
 ): number {
-  let total = 0;
-  for (const query of queries) {
-    total += query.data?.response?.filteredAlreadyImportedCount ?? 0;
-  }
-  return total;
+  const counts = new Map<string | number, number>();
+  queries.forEach((query, index) => {
+    const provider = providers[index];
+    const key = provider === undefined ? index : (agentOfAccount.get(provider) ?? provider);
+    const count = query.data?.response?.filteredAlreadyImportedCount ?? 0;
+    counts.set(key, Math.max(counts.get(key) ?? 0, count));
+  });
+  return [...counts.values()].reduce((total, count) => total + count, 0);
 }
 
 /**
