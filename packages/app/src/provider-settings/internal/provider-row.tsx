@@ -1,6 +1,8 @@
 import type { TFunction } from "i18next";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
 import { SettingsDetailRow, type SettingsRowHintStatus } from "@/components/settings";
 import { Switch } from "@/components/ui/switch";
 import { rowHasSwitch, type RowSummary } from "./row-summary";
@@ -8,6 +10,10 @@ import { rowHasSwitch, type RowSummary } from "./row-summary";
 export interface ProviderRowProps {
   provider: string;
   label: string;
+  /** Names the row to assistive tech where `label` alone doesn't, such as an account's. */
+  accessibleName?: string;
+  /** Drawn below another row's provider, set in from it. */
+  nested?: boolean;
   icon: ReactNode;
   summary: RowSummary;
   enabled: boolean;
@@ -24,6 +30,8 @@ export interface ProviderRowProps {
 export function ProviderRow({
   provider,
   label,
+  accessibleName = label,
+  nested = false,
   icon,
   summary,
   enabled,
@@ -46,23 +54,24 @@ export function ProviderRow({
           value={enabled}
           onValueChange={handleToggle}
           disabled={toggling}
-          accessibilityLabel={t("settings.providers.enableProvider", { name: label })}
+          accessibilityLabel={t("settings.providers.enableProvider", { name: accessibleName })}
         />
       ) : null,
-    [enabled, handleToggle, hasSwitch, label, t, toggling],
+    [accessibleName, enabled, handleToggle, hasSwitch, t, toggling],
   );
-  return (
+  const row = (
     <SettingsDetailRow
       leading={icon}
       label={label}
       hint={hint.text}
       hintStatus={hint.status}
       control={toggle}
-      accessibilityLabel={t("settings.providers.providerDetails", { name: label })}
+      accessibilityLabel={t("settings.providers.providerDetails", { name: accessibleName })}
       onPress={handleOpen}
       testID={`provider-row-${provider}`}
     />
   );
+  return nested ? <View style={styles.nested}>{row}</View> : row;
 }
 
 function describeRowSummary(
@@ -108,3 +117,9 @@ function describeRowSummary(
       return { text: t("settings.providers.statuses.disabled"), status: undefined };
   }
 }
+
+const styles = StyleSheet.create((theme) => ({
+  nested: {
+    paddingLeft: theme.spacing[6],
+  },
+}));
