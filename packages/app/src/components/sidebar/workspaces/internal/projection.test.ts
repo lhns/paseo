@@ -280,6 +280,14 @@ describe("buildSidebarProjection (unified Phase 2 data model)", () => {
     });
   }
 
+  it("heads the list Projects while projects group it, and Workspaces otherwise", () => {
+    const headings = (["project", "status", "none"] as const).map(
+      (groupMode) =>
+        buildSidebarProjection(baseInput({ groupMode })).sections[1]!.header?.title ?? null,
+    );
+    expect(headings).toEqual(["Projects", "Workspaces", "Workspaces"]);
+  });
+
   it("emits Pinned as the first section with pins reorder, and Workspaces below it in all modes", () => {
     for (const groupMode of ["project", "status", "none"] as const) {
       const projection = buildSidebarProjection(baseInput({ groupMode }));

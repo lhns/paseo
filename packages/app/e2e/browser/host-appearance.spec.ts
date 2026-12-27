@@ -1,5 +1,6 @@
 import { expect, test as base } from "../support/fixtures";
 import { gotoAppShell } from "../support/helpers/app";
+import { openGlobalNewWorkspaceComposer } from "../support/helpers/new-workspace";
 import {
   addConnectedHostAndReload,
   chooseHostBadgeDisplay,
@@ -136,7 +137,7 @@ test("customizes a host badge and preserves its appearance after reload", async 
     await expectHostBadgeTinted(page, { ...badge, hostName, color: "teal" });
 
     // The New Workspace host selector also shows the host icon with its status dot.
-    await page.getByTestId("sidebar-global-new-workspace").click();
+    await openGlobalNewWorkspaceComposer(page);
     const newWorkspaceHostTrigger = page.getByTestId("host-picker-trigger");
     await expect(newWorkspaceHostTrigger).toBeVisible();
     await newWorkspaceHostTrigger.click();

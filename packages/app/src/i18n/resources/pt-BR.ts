@@ -1551,6 +1551,7 @@ export const ptBR: TranslationResources = {
     sections: {
       search: "Buscar",
       schedules: "Agendamentos",
+      projects: "Projetos",
     },
     worktreeSetup: {
       title: "Configurar scripts de worktree",

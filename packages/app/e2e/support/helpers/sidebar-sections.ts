@@ -15,7 +15,7 @@ export async function toggleSidebarSection(page: Page, section: SidebarSection):
 
 const SECTION_TITLES: Record<SidebarSection, string> = {
   pinned: "Pinned",
-  workspaces: "Workspaces",
+  workspaces: "Projects",
 };
 
 /** The section is open or closed, and a screen reader reads its header once, with that state. */

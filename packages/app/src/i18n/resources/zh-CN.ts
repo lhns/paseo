@@ -1513,6 +1513,7 @@ export const zhCN: TranslationResources = {
     sections: {
       search: "搜索",
       schedules: "计划",
+      projects: "项目",
     },
     worktreeSetup: {
       title: "设置 worktree 脚本",
