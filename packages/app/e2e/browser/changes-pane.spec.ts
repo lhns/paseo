@@ -21,6 +21,7 @@ import {
   openChangesTreePanel,
   waitForWorkspaceTabsVisible,
 } from "../support/helpers/workspace-tabs";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 interface DirtyWorkspace {
   id: string;
@@ -1390,7 +1391,7 @@ test("changes context menus expose folder revert and restore a file after confir
 
   await tree.getByTestId("diff-tree-file-0-toggle").click({ button: "right" });
   const cancelledConfirmation = new Promise<string>((resolve) => {
-    page.once("dialog", async (dialog) => {
+    onceConfirm(page, async (dialog) => {
       const message = dialog.message();
       await dialog.dismiss();
       resolve(message);
@@ -1405,7 +1406,7 @@ test("changes context menus expose folder revert and restore a file after confir
 
   await tree.getByTestId("diff-tree-file-0-toggle").click({ button: "right" });
   const confirmation = new Promise<string>((resolve) => {
-    page.once("dialog", async (dialog) => {
+    onceConfirm(page, async (dialog) => {
       const message = dialog.message();
       await dialog.accept();
       resolve(message);
@@ -1435,7 +1436,7 @@ test("discarding a staged rename restores its source path", async ({ page }) => 
   const rowTestId = toggleTestId!.slice(0, -"-toggle".length);
   await renamedToggle.click({ button: "right" });
   const confirmation = new Promise<void>((resolve) => {
-    page.once("dialog", async (dialog) => {
+    onceConfirm(page, async (dialog) => {
       await dialog.accept();
       resolve();
     });
@@ -1466,7 +1467,7 @@ test("discarding an untracked file removes it from the working tree", async ({ p
   const rowTestId = toggleTestId!.slice(0, -"-toggle".length);
   await untrackedToggle.click({ button: "right" });
   const confirmation = new Promise<void>((resolve) => {
-    page.once("dialog", async (dialog) => {
+    onceConfirm(page, async (dialog) => {
       await dialog.accept();
       resolve();
     });
@@ -1491,7 +1492,7 @@ test("shows a revert error returned by the daemon", async ({ page }) => {
 
   await page.getByTestId("diff-file-0-toggle").click({ button: "right" });
   const confirmation = new Promise<void>((resolve) => {
-    page.once("dialog", async (dialog) => {
+    onceConfirm(page, async (dialog) => {
       await dialog.accept();
       resolve();
     });
@@ -1644,7 +1645,7 @@ test("compact Explorer renders inline hunks with a saved tree-only desktop prefe
   await expect(explorer.getByTestId("git-diff-canvas")).toBeVisible();
   await expect(explorer.getByTestId("diff-file-0-toggle")).toBeVisible();
   await explorer.getByTestId("diff-file-0-toggle").click({ button: "right" });
-  page.once("dialog", (dialog) => dialog.accept());
+  onceConfirm(page, (dialog) => dialog.accept());
   await page.getByTestId("diff-file-0-revert").click();
   await expect
     .poll(() => readFile(path.join(workspace.repoPath, "src/use-mounted-tab-set.ts"), "utf8"))

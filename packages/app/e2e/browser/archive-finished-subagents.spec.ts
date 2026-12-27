@@ -19,6 +19,7 @@ import {
   seedParentWithSubagent,
   seedSubagent,
 } from "../support/helpers/subagents";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 test.describe("Archive finished subagents", () => {
   let workspace: SeededWorkspace;
@@ -205,7 +206,7 @@ test.describe("Provider subagent archival journeys", () => {
         const onDialog = () => {
           dialogOpened = true;
         };
-        page.once("dialog", onDialog);
+        onceConfirm(page, onDialog);
 
         await page.getByTestId("parent-agent-callout-open").click();
         await openSubagentsTrack(page);

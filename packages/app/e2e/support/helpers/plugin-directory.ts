@@ -19,6 +19,7 @@ import {
 } from "./plugin-gallery";
 import { openHostSection, openSettingsSection, selectSettingsHost } from "./settings";
 import { startHostDaemon } from "./versioned-host-daemon";
+import { onceConfirm } from "./confirm-dialog";
 
 /**
  * Settings → Plugins → Browse against a host whose registry is a local server. The one listing
@@ -438,7 +439,7 @@ export async function openListingPage(page: Page) {
  * opened from Browse or from the Installed tab.
  */
 export async function uninstallFromPage(page: Page) {
-  page.once("dialog", (dialog) => dialog.accept());
+  onceConfirm(page, (dialog) => dialog.accept());
   await selectPluginPageAction(page, LISTING.name, "Uninstall");
   await expectToast(page, `Uninstalled ${LISTING.name}`);
   await expect(pluginPageName(page)).toHaveText(LISTING.name);

@@ -23,6 +23,7 @@ import {
   openSettingsHostSection,
   seedSavedSettingsHosts,
 } from "../support/helpers/settings";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 const ACP_PROVIDER = {
   id: "minimax-code",
@@ -162,7 +163,7 @@ for (const theme of ["light", "dark"] as const) {
 
 async function removeHoplite(page: import("@playwright/test").Page): Promise<void> {
   await openProviderDetail(page, "Hoplite");
-  page.once("dialog", (dialog) => {
+  onceConfirm(page, (dialog) => {
     void dialog.accept();
   });
   await page.getByTestId("provider-remove").click();

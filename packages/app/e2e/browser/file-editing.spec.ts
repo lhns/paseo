@@ -16,6 +16,7 @@ import { seedWorkspace } from "../support/helpers/seed-client";
 import { getServerId } from "../support/helpers/server-id";
 import { waitForSidebarHydration } from "../support/helpers/workspace-ui";
 import { panZoomedImage } from "../support/helpers/zoomable-image";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 const APP_SETTINGS_KEY = "@paseo:app-settings";
 
@@ -730,7 +731,7 @@ test.describe("CodeMirror workspace file editing", () => {
     await replaceEditorText(page, "const discarded = 7;\n");
     await writeFile(sourcePath, "const diskWins = 8;\n", "utf8");
     await expect(page.getByTestId("file-conflict-alert")).toBeVisible();
-    page.once("dialog", (dialog) => dialog.accept());
+    onceConfirm(page, (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Reload", exact: true }).click();
     await expect(editor(page)).toContainText("const diskWins = 8;");
 
@@ -780,7 +781,7 @@ test.describe("CodeMirror workspace file editing", () => {
     await expect(page.getByTestId("workspace-tab-modified-file_draft.ts")).toBeVisible();
 
     let closePrompt = "";
-    page.once("dialog", async (dialog) => {
+    onceConfirm(page, async (dialog) => {
       closePrompt = dialog.message();
       await dialog.dismiss();
     });
@@ -790,7 +791,7 @@ test.describe("CodeMirror workspace file editing", () => {
       .first()
       .click({ button: "right" });
     await page.getByRole("menuitem", { name: "Close", exact: true }).click();
-    expect(closePrompt).toContain("Closing it will discard the draft.");
+    await expect.poll(() => closePrompt).toContain("Closing it will discard the draft.");
 
     await expect(page.getByTestId("file-source-editor")).toBeVisible();
     await expect(page.getByTestId("workspace-tab-modified-file_draft.ts")).toBeVisible();

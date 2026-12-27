@@ -1,13 +1,14 @@
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { Dialog, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { expect } from "../fixtures";
 import type { connectNewWorkspaceDaemonClient } from "./new-workspace";
 import { daemonWsRoutePattern } from "./daemon-port";
 import { parseWsJsonFrame } from "./ws-frames";
 import { getServerId } from "./server-id";
 import { expectWorkspaceAbsentFromSidebar } from "./sidebar";
+import { type ConfirmPrompt, onEveryConfirm, onceConfirm, waitForConfirm } from "./confirm-dialog";
 
 type DaemonClient = Awaited<ReturnType<typeof connectNewWorkspaceDaemonClient>>;
 
@@ -43,7 +44,7 @@ export async function workspaceTitleWidth(page: Page, workspaceId: string): Prom
 
 /** Archives a workspace with its row's hover button and waits for the undo toast. */
 export async function archiveFromRowButton(page: Page, workspaceId: string): Promise<void> {
-  page.once("dialog", (dialog) => void dialog.accept());
+  onceConfirm(page, (dialog) => void dialog.accept());
   await workspaceRow(page, workspaceId).hover();
   await rowArchiveButton(page, workspaceId).click();
   await expectWorkspaceAbsentFromSidebar(page, workspaceId);
@@ -222,16 +223,15 @@ export function recordLastRowDuringToastExpiry(page: Page): Promise<number[]> {
 }
 
 /**
- * Answers the archive confirmation. It is a synchronous web `window.confirm()` that opens once the
- * host has listed what archiving would lose, and the click that opens it does not resolve until it
- * is answered, so answer it from the dialog event.
+ * Answers the archive confirmation, which opens once the host has listed what archiving would
+ * lose.
  */
 export async function answerArchiveWarning(
   page: Page,
   answer: "accept" | "dismiss",
   openArchive: () => Promise<void>,
-): Promise<Dialog> {
-  const warning = page.waitForEvent("dialog", { timeout: 10_000 }).then(async (dialog) => {
+): Promise<ConfirmPrompt> {
+  const warning = waitForConfirm(page, { timeout: 10_000 }).then(async (dialog) => {
     await (answer === "accept" ? dialog.accept() : dialog.dismiss());
     return dialog;
   });
@@ -243,14 +243,14 @@ export async function answerArchiveWarning(
 export function pressArchiveShortcutAnswering(
   page: Page,
   answer: "accept" | "dismiss",
-): Promise<Dialog> {
+): Promise<ConfirmPrompt> {
   return answerArchiveWarning(page, answer, () => pressArchiveShortcut(page));
 }
 
 /** Dismisses every dialog from now on and keeps what each said, so a test can assert none opened. */
 export function recordDialogs(page: Page): string[] {
   const messages: string[] = [];
-  page.on("dialog", (dialog) => {
+  onEveryConfirm(page, (dialog) => {
     messages.push(dialog.message());
     void dialog.dismiss();
   });

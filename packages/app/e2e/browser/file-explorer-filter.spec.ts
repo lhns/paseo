@@ -12,6 +12,7 @@ import {
 import { gotoWorkspace } from "../support/helpers/launcher";
 import { seedWorkspace, type SeededWorkspace } from "../support/helpers/seed-client";
 import { parseWsJsonFrame } from "../support/helpers/ws-frames";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 let workspace: SeededWorkspace;
 
@@ -143,7 +144,7 @@ test("renames and deletes a match without leaving the filter", async ({ page }) 
   await nameInput.press("Enter");
   await expect(match(page, "guide-v2.md")).toBeVisible();
 
-  page.once("dialog", (dialog) => void dialog.accept());
+  onceConfirm(page, (dialog) => void dialog.accept());
   await match(page, "guide-v2.md").click({ button: "right" });
   await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
   await expect(page.getByText("No matching files", { exact: true })).toBeVisible();

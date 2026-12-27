@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test, type Page } from "../support/fixtures";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 import { installDaemonWebSocketGate } from "../support/helpers/daemon-websocket-gate";
 import { approveClientPluginsInUi } from "../support/helpers/plugin-execution-approval";
 import { pluginRequirements } from "../support/helpers/plugin-fixture";
@@ -222,7 +223,7 @@ test("directory plugins render PDF bytes and write Markdown through the file han
     );
     await expect(page.getByTestId("workspace-tab-modified-file_notes.md")).toBeVisible();
     let closePrompt = "";
-    page.once("dialog", async (dialog) => {
+    onceConfirm(page, async (dialog) => {
       closePrompt = dialog.message();
       await dialog.dismiss();
     });

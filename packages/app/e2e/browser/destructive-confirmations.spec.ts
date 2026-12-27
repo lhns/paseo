@@ -1,5 +1,5 @@
 import path from "node:path";
-import { expect, type Dialog, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { test } from "../support/fixtures";
 import { openAgentRoute, seedRunningMockAgentWorkspace } from "../support/helpers/mock-agent";
 import {
@@ -8,10 +8,11 @@ import {
   openProjectContextMenu,
 } from "../support/helpers/sidebar";
 import { workspaceRow } from "../support/helpers/workspace-archive-undo";
+import { type ConfirmPrompt, onceConfirm } from "../support/helpers/confirm-dialog";
 
 function captureNextDialog(page: Page, action: "accept" | "dismiss"): () => string | null {
   let capturedMessage: string | null = null;
-  page.once("dialog", (dialog: Dialog) => {
+  onceConfirm(page, (dialog: ConfirmPrompt) => {
     capturedMessage = dialog.message();
     if (action === "accept") {
       void dialog.accept();

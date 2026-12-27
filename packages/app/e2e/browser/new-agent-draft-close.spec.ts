@@ -4,6 +4,7 @@ import { gotoWorkspace } from "../support/helpers/launcher";
 import { runWorkspaceActionFromCommandCenter } from "../support/helpers/command-center-workspace-actions";
 import { waitForDraftComposer } from "../support/helpers/command-center-agent-controls";
 import { seedWorkspace } from "../support/helpers/seed-client";
+import { waitForConfirm } from "../support/helpers/confirm-dialog";
 
 const openText = "Keep this open New Agent draft";
 const orphanText = "Unreachable draft from an earlier version";
@@ -45,7 +46,7 @@ async function seedOrphanBeforeUpgrade(page: Page): Promise<void> {
 }
 
 async function closeDraftWithShortcut(page: Page, answer: "cancel" | "discard"): Promise<void> {
-  const prompt = page.waitForEvent("dialog");
+  const prompt = waitForConfirm(page);
   const shortcut = page.keyboard.press("Alt+Shift+w");
   const dialog = await prompt;
   expect(dialog.message()).toContain("Unsaved changes");

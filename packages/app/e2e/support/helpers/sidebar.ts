@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { getServerId } from "./server-id";
 import { projectEquivalenceViewKey } from "./project-view-key";
+import { onceConfirm } from "./confirm-dialog";
 
 interface ContextMenuAnchor {
   x: number;
@@ -261,7 +262,7 @@ export async function copyBranchNameFromSidebar(
 export async function archiveWorkspaceFromSidebar(page: Page, workspaceId: string): Promise<void> {
   // A clean workspace archives with no prompt. Managed worktree backing may raise
   // a browser confirm for unsynced work, so accept it when present.
-  page.once("dialog", (dialog) => void dialog.accept());
+  onceConfirm(page, (dialog) => void dialog.accept());
   await clickArchiveWorkspaceMenuItem(page, workspaceId);
 }
 

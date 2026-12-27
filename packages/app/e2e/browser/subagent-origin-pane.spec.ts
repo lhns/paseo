@@ -13,6 +13,7 @@ import {
   openSubagentsTrack,
   seedParentWithSubagent,
 } from "../support/helpers/subagents";
+import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 test.use({ e2eInjectPaseoTools: true });
 
@@ -328,7 +329,7 @@ test("a directly connected B opens and archives its MCP child from A's track", a
     expect((await fleet.a.fetchAgent(fleet.remote.agentId))?.agent.lastUserMessageAt).toBeNull();
     await openFleetParentWithDirectB(page, fleet);
     await page.getByTestId(`subagents-track-row-${fleet.remote.agentId}`).hover();
-    page.once("dialog", (dialog) => {
+    onceConfirm(page, (dialog) => {
       void dialog.accept();
     });
     await page.getByRole("button", { name: "Archive MCP child on B", exact: true }).click();

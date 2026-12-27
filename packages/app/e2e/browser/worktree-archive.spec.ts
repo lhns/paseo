@@ -19,6 +19,7 @@ import {
   waitForSidebarHydration,
   waitForWorkspaceInSidebar,
 } from "../support/helpers/workspace-ui";
+import { onEveryConfirm } from "../support/helpers/confirm-dialog";
 
 test.describe("Workspace archive with worktree backing", () => {
   let client: Awaited<ReturnType<typeof connectNewWorkspaceDaemonClient>>;
@@ -75,7 +76,7 @@ test.describe("Workspace archive with worktree backing", () => {
 
     // The sibling keeps the worktree, so archiving the first workspace deletes nothing.
     const warnings: string[] = [];
-    page.on("dialog", (dialog) => {
+    onEveryConfirm(page, (dialog) => {
       warnings.push(dialog.message());
       void dialog.accept();
     });

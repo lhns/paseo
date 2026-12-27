@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { expect, type Dialog, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type { DaemonClient as InternalDaemonClient } from "@getpaseo/client/internal/daemon-client";
 import type { AgentSkillSelection } from "@getpaseo/protocol/messages";
 import { buildNewWorkspaceRoute } from "@/utils/host-routes";
@@ -17,6 +17,7 @@ import {
   openHostSection,
   selectSettingsHost,
 } from "./settings";
+import { type ConfirmPrompt, onceConfirm } from "./confirm-dialog";
 
 type AgentSkillsClient = Pick<
   InternalDaemonClient,
@@ -188,9 +189,9 @@ export async function toggleSkill(page: Page, name: string): Promise<void> {
 export function answerNextRemovalWarning(
   page: Page,
   answer: "accept" | "dismiss",
-): Promise<Dialog> {
+): Promise<ConfirmPrompt> {
   return new Promise((resolve) => {
-    page.once("dialog", (dialog) => {
+    onceConfirm(page, (dialog) => {
       resolve(dialog);
       void (answer === "accept" ? dialog.accept() : dialog.dismiss());
     });

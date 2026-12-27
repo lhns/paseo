@@ -28,6 +28,7 @@ import {
   switchSettingsSectionWithConfirm,
   toggleAgentProfileCustomize,
 } from "../support/helpers/agent-profiles";
+import { onEveryConfirm } from "../support/helpers/confirm-dialog";
 
 const MOCK_PROVIDER_LABEL = "Mock Load Test";
 
@@ -385,7 +386,7 @@ test.describe("Agent profiles settings", () => {
       dialogTriggered = true;
       await dialog.dismiss();
     };
-    page.on("dialog", onDialog);
+    const stopAnswering = onEveryConfirm(page, onDialog);
 
     try {
       await page.setViewportSize({ width: 1680, height: 900 });
@@ -396,7 +397,7 @@ test.describe("Agent profiles settings", () => {
       await expect(page.getByTestId("agent-profile-drawer")).toHaveCount(0, { timeout: 30_000 });
       expect(dialogTriggered).toBe(false);
     } finally {
-      page.off("dialog", onDialog);
+      stopAnswering();
       await seed.restore();
     }
   });
