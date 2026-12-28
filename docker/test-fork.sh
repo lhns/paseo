@@ -15,7 +15,9 @@ echo "ok: it answers and serves the web app"
 # From another container, as from another computer. Inside, its own command line is let in anyway.
 address=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $name)
 from_outside() { docker run --rm --entrypoint paseo -e PASEO_HOME= -e "PASEO_PASSWORD=$1" "$image" project ls --host "$address:6767" 2>&1; }
-said=$(from_outside made-up-password) || fail "the right password isn't let in: $said"
+# The web app is there before the server takes connections, which says 503 until then.
+for _ in $(seq 20); do said=$(from_outside made-up-password) && break; sleep 3; done
+from_outside made-up-password >/dev/null || fail "the right password isn't let in: $said"
 for password in wrong ""; do
   if said=$(from_outside "$password"); then fail "let in with password '$password': $said"; fi
   grep -qiE 'password|unauthorized|auth' <<<"$said" || fail "refused for another reason: $said"
