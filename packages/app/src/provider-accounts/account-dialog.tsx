@@ -1,0 +1,637 @@
+import { SIGN_IN_AGENTS } from "@getpaseo/protocol/provider-accounts";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Text, View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+import { AdaptiveModalSheet } from "@/components/adaptive-modal-sheet";
+import { Button } from "@/components/ui/button";
+import { Field, FormTextInput } from "@/components/ui/form-field";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { OverlayLayerProvider } from "@/lib/overlay-root";
+import { useHostRuntimeClient } from "@/runtime/host-runtime";
+import { copyToClipboard } from "@/utils/copy-to-clipboard";
+import { openExternalUrl } from "@/utils/open-external-url";
+import { requireSuccess, useAccountErrorText, useProviderAccounts } from "./data";
+import { accountLabel, agentLabel, serviceName, shortAccountName } from "./names";
+import { useSignIn, type SignInTarget, type SignInView } from "./sign-in";
+import { closeAccountDialog, useAccountDialogStore, type AccountDialogRequest } from "./store";
+
+type Way = "subscription" | "key";
+
+interface Draft {
+  agent: string;
+  way: Way;
+  name: string;
+  key: string;
+  baseUrl: string;
+}
+
+/** Mounted once at the root: the picker and the chat that open the dialog may be gone behind it. */
+export function AccountDialogHost() {
+  const request = useAccountDialogStore((state) => state.request);
+  if (!request) return null;
+  return (
+    <OverlayLayerProvider layer={request.overlayParentLayer ?? 0}>
+      <AccountDialog key={request.id} request={request} />
+    </OverlayLayerProvider>
+  );
+}
+
+function AccountDialog({ request }: { request: AccountDialogRequest }) {
+  const { serverId } = request;
+  const { refresh } = useProviderAccounts(serverId);
+  const [target, setTarget] = useState<SignInTarget | null>(
+    request.kind === "signIn"
+      ? { agent: request.account.agent, accountId: request.account.id }
+      : null,
+  );
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const { onDone } = request;
+  const saved = useCallback(
+    (accountId: string) => {
+      void refresh();
+      closeAccountDialog();
+      onDone?.(accountId);
+    },
+    [onDone, refresh],
+  );
+  const signedIn = useCallback(
+    (accountId: string) => {
+      void refresh();
+      if (!onDone) return;
+      closeAccountDialog();
+      onDone(accountId);
+    },
+    [onDone, refresh],
+  );
+  const back = useCallback(() => setTarget(null), []);
+
+  if (target) {
+    return (
+      <SignInDialog
+        serverId={serverId}
+        target={target}
+        name={signInName(request, draft)}
+        onSignedIn={signedIn}
+        onBack={request.kind === "add" ? back : undefined}
+      />
+    );
+  }
+  if (request.kind === "add") {
+    return (
+      <AddAccountDialog
+        serverId={serverId}
+        agent={request.agent}
+        draft={draft}
+        onDraft={setDraft}
+        onSignIn={setTarget}
+        onSaved={saved}
+      />
+    );
+  }
+  return request.kind === "signIn" ? null : <EditAccountDialog request={request} onSaved={saved} />;
+}
+
+/** What the account is called where that says something: the agent's own has no name. */
+function signInName(request: AccountDialogRequest, draft: Draft | null): string {
+  if (request.kind === "add") return draft?.name ?? "";
+  return request.account.kind === "own" ? "" : shortAccountName(request.account);
+}
+
+function Dialog({ title, children }: { title: string; children: ReactNode }) {
+  const header = useMemo(() => ({ title, titleTestID: "account-dialog-title" }), [title]);
+  return (
+    <AdaptiveModalSheet visible header={header} onClose={closeAccountDialog} desktopMaxWidth={480}>
+      <View style={styles.body} accessibilityLiveRegion="polite" testID="account-dialog">
+        {children}
+      </View>
+    </AdaptiveModalSheet>
+  );
+}
+
+function Problem({ text }: { text: string | null }) {
+  return text ? (
+    <Text accessibilityRole="alert" style={styles.problem} testID="account-dialog-problem">
+      {text}
+    </Text>
+  ) : null;
+}
+
+/** Saves something on the host, and says what kept it from it. */
+function useSave(run: () => Promise<void>) {
+  const errorText = useAccountErrorText();
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const save = useCallback(() => {
+    if (saving) return;
+    setSaving(true);
+    setProblem(null);
+    void (async () => {
+      try {
+        await run();
+      } catch (error) {
+        setProblem(errorText(error));
+        setSaving(false);
+      }
+    })();
+  }, [errorText, run, saving]);
+  return { save, saving, problem };
+}
+
+function useClient(serverId: string) {
+  const client = useHostRuntimeClient(serverId);
+  const { t } = useTranslation();
+  return useCallback(() => {
+    if (!client) throw new Error(t("workspace.terminal.hostDisconnected"));
+    return client;
+  }, [client, t]);
+}
+
+function AddAccountDialog({
+  serverId,
+  agent: givenAgent,
+  draft,
+  onDraft,
+  onSignIn,
+  onSaved,
+}: {
+  serverId: string;
+  agent?: string;
+  /** What was typed before a sign-in that came back here. */
+  draft: Draft | null;
+  onDraft: (draft: Draft) => void;
+  onSignIn: (target: SignInTarget) => void;
+  onSaved: (accountId: string) => void;
+}) {
+  const { t } = useTranslation();
+  const getClient = useClient(serverId);
+  const { agents } = useProviderAccounts(serverId);
+  const offered = agents.length > 0 ? agents : SIGN_IN_AGENTS;
+  const [chosen, setAgent] = useState(draft?.agent ?? givenAgent ?? null);
+  const agent = chosen ?? offered[0]!;
+  const [way, setWay] = useState<Way>(draft?.way ?? "subscription");
+  const [name, setName] = useState(draft?.name ?? "");
+  const [key, setKey] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
+  const { save, saving, problem } = useSave(
+    useCallback(async () => {
+      const label = accountLabel(agent, name);
+      if (way === "subscription") {
+        onDraft({ agent, way, name: name.trim(), key: "", baseUrl: "" });
+        onSignIn({ agent, label });
+        return;
+      }
+      const address = baseUrl.trim();
+      const { accountId } = requireSuccess(
+        await getClient().addProviderKeyAccount({
+          agent,
+          label,
+          key,
+          ...(address ? { baseUrl: address } : {}),
+        }),
+      );
+      onSaved(accountId ?? "");
+    }, [agent, baseUrl, getClient, key, name, onDraft, onSaved, onSignIn, way]),
+  );
+  const agentOptions = useMemo(
+    () =>
+      offered.map((value) => ({
+        value,
+        label: agentLabel(value),
+        testID: `account-agent-${value}`,
+      })),
+    [offered],
+  );
+  const wayOptions = useMemo(
+    () => [
+      {
+        value: "subscription" as const,
+        label: t(`accounts.subscription.${agent === "codex" ? "codex" : "claude"}`),
+        testID: "account-way-subscription",
+      },
+      { value: "key" as const, label: t("accounts.apiKey"), testID: "account-way-key" },
+    ],
+    [agent, t],
+  );
+  const incomplete = !name.trim() || (way === "key" && !key.trim());
+
+  return (
+    <Dialog title={t("accounts.add")}>
+      {givenAgent || offered.length < 2 ? null : (
+        <Field label={t("accounts.agent")}>
+          <SegmentedControl options={agentOptions} value={agent} onValueChange={setAgent} fill />
+        </Field>
+      )}
+      <Field label={t("accounts.signInWith")}>
+        <SegmentedControl options={wayOptions} value={way} onValueChange={setWay} fill />
+      </Field>
+      <NameField initialValue={name} onChange={setName} onSubmit={save} />
+      {way === "key" ? (
+        <KeyFields
+          initialBaseUrl=""
+          onKey={setKey}
+          onBaseUrl={setBaseUrl}
+          onSubmit={save}
+          agent={agent}
+        />
+      ) : null}
+      <Problem text={problem} />
+      <DialogActions
+        confirmLabel={way === "key" ? t("accounts.add") : t("accounts.continue")}
+        onConfirm={save}
+        disabled={incomplete || saving}
+        loading={saving && way === "key"}
+      />
+    </Dialog>
+  );
+}
+
+function EditAccountDialog({
+  request,
+  onSaved,
+}: {
+  request: Extract<AccountDialogRequest, { kind: "rename" | "key" }>;
+  onSaved: (accountId: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { account, kind, serverId } = request;
+  const getClient = useClient(serverId);
+  const [name, setName] = useState(() => shortAccountName(account));
+  const [key, setKey] = useState("");
+  const [baseUrl, setBaseUrl] = useState(account.baseUrl ?? "");
+  const { save, saving, problem } = useSave(
+    useCallback(async () => {
+      const change =
+        kind === "rename"
+          ? { label: accountLabel(account.agent, name) }
+          : { key, baseUrl: baseUrl.trim() || null };
+      requireSuccess(await getClient().updateProviderAccount({ accountId: account.id, ...change }));
+      onSaved(account.id);
+    }, [account, baseUrl, getClient, key, kind, name, onSaved]),
+  );
+  const incomplete = kind === "rename" ? !name.trim() : !key.trim();
+  const title =
+    kind === "rename"
+      ? t("accounts.renameTitle", { name: shortAccountName(account) })
+      : t("accounts.replaceKeyTitle", { name: shortAccountName(account) });
+  return (
+    <Dialog title={title}>
+      {kind === "rename" ? (
+        <NameField initialValue={name} onChange={setName} onSubmit={save} />
+      ) : (
+        <KeyFields
+          initialBaseUrl={account.baseUrl ?? ""}
+          onKey={setKey}
+          onBaseUrl={setBaseUrl}
+          onSubmit={save}
+          agent={account.agent}
+        />
+      )}
+      <Problem text={problem} />
+      <DialogActions
+        confirmLabel={t("accounts.save")}
+        onConfirm={save}
+        disabled={incomplete || saving}
+        loading={saving}
+      />
+    </Dialog>
+  );
+}
+
+function NameField({
+  initialValue,
+  onChange,
+  onSubmit,
+}: {
+  initialValue: string;
+  onChange: (name: string) => void;
+  onSubmit: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Field label={t("accounts.name")}>
+      <FormTextInput
+        initialValue={initialValue}
+        onChangeText={onChange}
+        onSubmitEditing={onSubmit}
+        placeholder={t("accounts.namePlaceholder")}
+        maxLength={60}
+        accessibilityLabel={t("accounts.name")}
+        testID="account-name"
+      />
+    </Field>
+  );
+}
+
+const DEFAULT_ADDRESS: Record<string, string> = {
+  claude: "https://api.anthropic.com",
+  codex: "https://api.openai.com/v1",
+};
+
+function KeyFields({
+  agent,
+  initialBaseUrl,
+  onKey,
+  onBaseUrl,
+  onSubmit,
+}: {
+  agent: string;
+  initialBaseUrl: string;
+  onKey: (key: string) => void;
+  onBaseUrl: (baseUrl: string) => void;
+  onSubmit: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Field label={t("accounts.key")}>
+        <FormTextInput
+          initialValue=""
+          onChangeText={onKey}
+          onSubmitEditing={onSubmit}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="off"
+          accessibilityLabel={t("accounts.key")}
+          testID="account-key"
+        />
+      </Field>
+      <Field label={t("accounts.baseUrl")}>
+        <FormTextInput
+          initialValue={initialBaseUrl}
+          onChangeText={onBaseUrl}
+          onSubmitEditing={onSubmit}
+          placeholder={DEFAULT_ADDRESS[agent]}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          accessibilityLabel={t("accounts.baseUrl")}
+          testID="account-base-url"
+        />
+      </Field>
+    </>
+  );
+}
+
+function SignInDialog({
+  serverId,
+  target,
+  name,
+  onSignedIn,
+  onBack,
+}: {
+  serverId: string;
+  target: SignInTarget;
+  name: string;
+  onSignedIn: (accountId: string) => void;
+  /** To the form, where its values may be what is wrong. */
+  onBack?: () => void;
+}) {
+  const { t } = useTranslation();
+  const errorText = useAccountErrorText();
+  const client = useHostRuntimeClient(serverId);
+  const view = useSignIn(client, target, onSignedIn);
+  const [code, setCode] = useState("");
+  const { signIn, failure, submit } = view;
+  const send = useCallback(() => submit(code), [code, submit]);
+  const service = serviceName(target.agent);
+
+  const takesCode = signIn?.status === "waiting" && !signIn.userCode;
+  let actions: ReactNode;
+  let problem: string | null = null;
+  if (signIn?.status === "done") {
+    actions = (
+      <View style={styles.actions}>
+        <Button
+          style={styles.action}
+          variant="default"
+          onPress={closeAccountDialog}
+          testID="account-dialog-done"
+        >
+          {t("accounts.done")}
+        </Button>
+      </View>
+    );
+  } else if (failure) {
+    problem = errorText(failure);
+    actions = (
+      <DialogActions
+        cancelLabel={onBack ? t("accounts.back") : undefined}
+        onCancel={onBack}
+        confirmLabel={t("accounts.tryAgain")}
+        onConfirm={view.retry}
+      />
+    );
+  } else {
+    if (signIn?.codeRefused || view.invalid) problem = t("accounts.codeIncomplete");
+    else if (view.problem) problem = t("accounts.notReachable");
+    actions = (
+      <DialogActions
+        confirmLabel={takesCode ? t("accounts.signIn") : undefined}
+        onConfirm={send}
+        disabled={!code.trim()}
+      />
+    );
+  }
+  return (
+    <Dialog title={t("accounts.signInTitle", { service })}>
+      <SignInStep view={view} service={service} name={name} onCode={setCode} onSubmit={send} />
+      <Problem text={problem} />
+      {actions}
+    </Dialog>
+  );
+}
+
+/** What to do now: open the page, type its code there, or paste the one it shows. */
+function SignInStep({
+  view,
+  service,
+  name,
+  onCode,
+  onSubmit,
+}: {
+  view: SignInView;
+  service: string;
+  name: string;
+  onCode: (code: string) => void;
+  onSubmit: () => void;
+}) {
+  const { t } = useTranslation();
+  const { signIn, link, failure } = view;
+  const userCode = signIn?.userCode;
+  const open = useCallback(() => {
+    if (link) void openExternalUrl(link);
+  }, [link]);
+  const copyLink = useCallback(() => void copyToClipboard(link ?? ""), [link]);
+  const copyCode = useCallback(() => void copyToClipboard(userCode ?? ""), [userCode]);
+
+  if (failure) return null;
+  if (signIn?.status === "done") {
+    return (
+      <Text style={styles.text} testID="account-dialog-signed-in">
+        {t(name ? "accounts.signedInAs" : "accounts.signedInTo", { service, name })}
+      </Text>
+    );
+  }
+  if (!link || signIn?.status !== "waiting") {
+    return (
+      <View style={styles.wait}>
+        <LoadingSpinner size="small" color={styles.hint.color} />
+        <Text style={styles.hint}>
+          {signIn?.status === "checking" ? t("accounts.checking") : t("accounts.gettingLink")}
+        </Text>
+      </View>
+    );
+  }
+  const page = new URL(link).hostname;
+  return (
+    <>
+      <Text style={styles.text}>
+        {t(userCode ? "accounts.typeCodeThere" : "accounts.signInThere", { service })}
+      </Text>
+      {userCode ? (
+        <View style={styles.code}>
+          <Text selectable style={styles.codeText} testID="account-user-code">
+            {userCode}
+          </Text>
+          <Button variant="secondary" onPress={copyCode} testID="account-copy-code">
+            {t("accounts.copyCode")}
+          </Button>
+        </View>
+      ) : null}
+      <View style={styles.links}>
+        <Button
+          style={styles.link}
+          variant={userCode ? "default" : "secondary"}
+          onPress={open}
+          testID="account-open-page"
+        >
+          {t("accounts.openPage", { page })}
+        </Button>
+        <Button
+          style={styles.link}
+          variant="secondary"
+          onPress={copyLink}
+          testID="account-copy-link"
+        >
+          {t("accounts.copyLink")}
+        </Button>
+      </View>
+      {userCode ? (
+        <Text style={styles.hint}>{t("accounts.waitingThere")}</Text>
+      ) : (
+        <Field label={t("accounts.code")}>
+          <FormTextInput
+            initialValue=""
+            onChangeText={onCode}
+            onSubmitEditing={onSubmit}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="off"
+            accessibilityLabel={t("accounts.code")}
+            testID="account-code"
+          />
+        </Field>
+      )}
+    </>
+  );
+}
+
+function DialogActions({
+  cancelLabel,
+  onCancel = closeAccountDialog,
+  confirmLabel,
+  onConfirm,
+  disabled,
+  loading,
+}: {
+  cancelLabel?: string;
+  onCancel?: () => void;
+  confirmLabel?: string;
+  onConfirm: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <View style={styles.actions}>
+      <Button
+        style={styles.action}
+        variant="secondary"
+        onPress={onCancel}
+        testID="account-dialog-cancel"
+      >
+        {cancelLabel ?? t("common.actions.cancel")}
+      </Button>
+      {confirmLabel ? (
+        <Button
+          style={styles.action}
+          variant="default"
+          onPress={onConfirm}
+          disabled={disabled}
+          loading={loading}
+          testID="account-dialog-confirm"
+        >
+          {confirmLabel}
+        </Button>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create((theme) => ({
+  body: {
+    gap: theme.spacing[4],
+    paddingBottom: theme.spacing[2],
+  },
+  actions: {
+    flexDirection: "row",
+    gap: theme.spacing[2],
+  },
+  action: {
+    flex: 1,
+  },
+  // Below each other where the page's address leaves no room beside it.
+  links: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: theme.spacing[2],
+  },
+  link: {
+    flexGrow: 1,
+    flexShrink: 0,
+  },
+  wait: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[3],
+  },
+  text: {
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize.base,
+    lineHeight: 20,
+  },
+  hint: {
+    color: theme.colors.foregroundMuted,
+    fontSize: theme.fontSize.base,
+  },
+  problem: {
+    color: theme.colors.statusDanger,
+    fontSize: theme.fontSize.base,
+  },
+  code: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing[3],
+  },
+  codeText: {
+    color: theme.colors.foreground,
+    fontSize: theme.fontSize["2xl"],
+    fontWeight: theme.fontWeight.semibold,
+    letterSpacing: 2,
+  },
+}));

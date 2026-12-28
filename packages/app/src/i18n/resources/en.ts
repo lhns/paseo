@@ -1,3 +1,4 @@
+import { accounts } from "./accounts";
 import { mcpServer } from "./mcp-server";
 import { pluginGallery } from "./plugin-gallery";
 
@@ -4161,6 +4162,7 @@ export const en = {
     retry: "Retry",
   },
   mcpServer: mcpServer.en,
+  accounts: accounts.en,
 } as const;
 
 type WidenStringLeaves<T> = {

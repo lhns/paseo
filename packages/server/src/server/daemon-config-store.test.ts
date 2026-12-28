@@ -681,6 +681,38 @@ describe("DaemonConfigStore", () => {
     });
   });
 
+  test("clients get no secret of a provider's environment, and writing back keeps it", async () => {
+    const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
+    tempDirs.push(paseoHome);
+    const env = {
+      ANTHROPIC_API_KEY: "secret",
+      OPENAI_API_KEY: "secret",
+      AUTH_BROKER_TOKEN: "secret",
+      SERVER_PASSWORD: "secret",
+      ANTHROPIC_CUSTOM_HEADERS: "secret",
+      ANTHROPIC_BASE_URL: "https://example.com",
+      CODEX_HOME: "/work",
+      MAX_OUTPUT_TOKENS: "9",
+    };
+    const store = new DaemonConfigStore(
+      paseoHome,
+      reloadableConfig({ agents: { providers: { work: { extends: "claude", label: "W", env } } } }),
+    );
+
+    const wire = toWireDaemonConfig(store.get());
+    expect(wire.providers.work).toEqual({
+      extends: "claude",
+      label: "W",
+      env: {
+        ANTHROPIC_BASE_URL: "https://example.com",
+        CODEX_HOME: "/work",
+        MAX_OUTPUT_TOKENS: "9",
+      },
+    });
+    await store.patch({ providers: { work: { ...wire.providers.work, enabled: false } } });
+    expect(store.get().providers.work).toMatchObject({ enabled: false, env });
+  });
+
   test("patch replaces the whole agent profile list rather than merging entries", async () => {
     const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
     tempDirs.push(paseoHome);

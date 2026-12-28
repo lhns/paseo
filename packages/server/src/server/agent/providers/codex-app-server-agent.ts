@@ -102,6 +102,7 @@ import {
 } from "../../../executable-resolution/executable-resolution.js";
 import { createPathEquivalenceMatcher, normalizePathForIdentity } from "../../../utils/path.js";
 import { spawnProcess, type SpawnProcessOptions } from "../../../utils/spawn.js";
+import { codexChatsHome, refreshCodexAccountHome } from "../provider-accounts/codex-home.js";
 import { extractCodexTerminalSessionId, nonEmptyString } from "./tool-call-mapper-utils.js";
 import {
   buildCodexControls,
@@ -9163,6 +9164,7 @@ export class CodexAppServerAgentClient implements AgentClient {
   }): Promise<() => ChildProcessWithoutNullStreams> {
     const processPort = this.deps.appServerProcess ?? defaultCodexAppServerProcess;
     const launchPrefix = await processPort.resolvePrefix({ runtimeSettings: this.runtimeSettings });
+    await refreshCodexAccountHome(options.environment.CODEX_HOME);
     const args = [...launchPrefix.args, "app-server"];
     if (options.agentId) {
       // Codex shell inheritance can filter the caller ID out of tool subprocesses.
@@ -9493,7 +9495,9 @@ export class CodexAppServerAgentClient implements AgentClient {
   }
 
   nativeSessionStoreKey(): string {
-    const home = codexStartupStateDirKey(buildCodexAppServerEnv(this.runtimeSettings));
+    const home = codexChatsHome(
+      codexStartupStateDirKey(buildCodexAppServerEnv(this.runtimeSettings)),
+    );
     return "codex:" + normalizePathForIdentity(home);
   }
 

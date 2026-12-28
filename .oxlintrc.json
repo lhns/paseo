@@ -99,6 +99,7 @@
               // TODO: live file-change classification is a synchronous event mapper; move the probe to async event ingestion.
               "server/agent/providers/claude/agent.ts": ["existsSync"],
               // TODO: new-session construction still resolves its project directory synchronously; move preparation before construction.
+              "server/agent/provider-accounts/codex-home.ts": ["realpathSync"],
               "server/agent/providers/claude/project-dir.ts": ["realpathSync"],
               // TODO: live subagent output is read by a synchronous event mapper; add bounded async loading at ingestion.
               "server/agent/providers/claude/subagents/workflow-output.ts": [

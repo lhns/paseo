@@ -281,10 +281,29 @@ function foldConfigProfiles<T extends { agentProfiles?: AgentProfile[] }>(input:
   };
 }
 
-/** The config API boundary: the unchanged app reads profile options from `featureValues`. */
+const SECRET_ENV_NAME = /(?:^|_)(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?|CUSTOM_HEADERS)$/i;
+
+/** A provider's entry without the secrets in its environment, which stay on the host. */
+function withoutProviderSecrets<T extends Record<string, unknown>>(provider: T): T {
+  if (!isRecord(provider.env)) return provider;
+  const env = Object.entries(provider.env).filter(([name]) => !SECRET_ENV_NAME.test(name));
+  return { ...provider, env: Object.fromEntries(env) };
+}
+
+/**
+ * The config API boundary: the unchanged app reads profile options from `featureValues`, and no
+ * client gets the keys of providers. A patch without a key leaves the stored one.
+ */
 export function toWireDaemonConfig(config: MutableDaemonConfig): MutableDaemonConfig {
-  if (!config.agentProfiles) return config;
-  return { ...config, agentProfiles: config.agentProfiles.map(withLegacyProfileFeatureValues) };
+  return {
+    ...config,
+    providers: Object.fromEntries(
+      Object.entries(config.providers).map(([id, entry]) => [id, withoutProviderSecrets(entry)]),
+    ),
+    ...(config.agentProfiles
+      ? { agentProfiles: config.agentProfiles.map(withLegacyProfileFeatureValues) }
+      : {}),
+  };
 }
 
 function getValueAtPath(config: MutableDaemonConfig, path: string): unknown {
