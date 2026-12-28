@@ -31,13 +31,14 @@ for (const { device, viewport } of DEVICES) {
     await dialog(page).getByTestId("account-name").fill("Office");
     await dialog(page).getByTestId("account-key").fill("sk-secret");
     await dialog(page).getByTestId("account-base-url").fill("not an address");
-    await dialog(page).getByTestId("account-dialog-confirm").click();
-    await expect(dialog(page).getByTestId("account-dialog-problem")).toContainText(
-      "Enter an address",
-    );
+    await page.getByTestId("account-dialog-confirm").click();
+    await expect(page.getByTestId("account-dialog-problem")).toContainText("Enter an address");
+    await expect(page.getByTestId("account-dialog-problem")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("account-dialog-cancel")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("account-dialog-confirm")).toBeInViewport({ ratio: 1 });
     await picture(page, "add-key");
     await dialog(page).getByTestId("account-base-url").fill("https://gateway.example.com");
-    await dialog(page).getByTestId("account-dialog-confirm").click();
+    await page.getByTestId("account-dialog-confirm").click();
     await expect(dialog(page)).toHaveCount(0);
     await expect(accountRow(page, "Office")).toContainText("API key · https://gateway.example.com");
 
@@ -46,7 +47,7 @@ for (const { device, viewport } of DEVICES) {
     await page.getByTestId("account-menu-rename").click();
     await dialog(page).getByTestId("account-name").fill("Work");
     await picture(page, "rename");
-    await dialog(page).getByTestId("account-dialog-confirm").click();
+    await page.getByTestId("account-dialog-confirm").click();
     await expect(accountRow(page, "Work")).toBeVisible();
     await expect(accountRow(page, "Office")).toHaveCount(0);
 
@@ -55,7 +56,7 @@ for (const { device, viewport } of DEVICES) {
     await dialog(page).getByTestId("account-key").fill("sk-other");
     await dialog(page).getByTestId("account-base-url").fill("");
     await picture(page, "replace-key");
-    await dialog(page).getByTestId("account-dialog-confirm").click();
+    await page.getByTestId("account-dialog-confirm").click();
     await expect(accountRow(page, "Work")).not.toContainText("gateway.example.com");
 
     await openAccountMenu(page, "Claude Work");
@@ -78,7 +79,7 @@ for (const { device, viewport } of DEVICES) {
     await page.setViewportSize(viewport);
     await page.getByTestId("accounts-add-claude").click();
     await dialog(page).getByTestId("account-name").fill(name);
-    await dialog(page).getByTestId("account-dialog-confirm").click();
+    await page.getByTestId("account-dialog-confirm").click();
     await expect(dialog(page).getByTestId("account-open-page")).toHaveText("Open claude.ai");
     await picture(page, "sign-in-claude");
     await page.context().route("https://claude.ai/**", (route) => route.fulfill({ body: "Page" }));
@@ -89,18 +90,18 @@ for (const { device, viewport } of DEVICES) {
     await popup.close();
 
     await dialog(page).getByTestId("account-code").fill("half");
-    await dialog(page).getByTestId("account-dialog-confirm").click();
-    await expect(dialog(page).getByTestId("account-dialog-problem")).toContainText("whole code");
+    await page.getByTestId("account-dialog-confirm").click();
+    await expect(page.getByTestId("account-dialog-problem")).toContainText("whole code");
     await picture(page, "sign-in-incomplete");
     await dialog(page).getByTestId("account-code").fill("wrong#code");
-    await dialog(page).getByTestId("account-dialog-confirm").click();
-    await expect(dialog(page).getByTestId("account-dialog-problem")).toContainText("didn't work");
+    await page.getByTestId("account-dialog-confirm").click();
+    await expect(page.getByTestId("account-dialog-problem")).toContainText("didn't work");
     await picture(page, "sign-in-failed");
-    await dialog(page).getByTestId("account-dialog-confirm").click();
+    await page.getByTestId("account-dialog-confirm").click();
     await finishClaudeSignIn(page);
     await expect(dialog(page).getByTestId("account-dialog-signed-in")).toContainText(name);
     await picture(page, "signed-in");
-    await dialog(page).getByTestId("account-dialog-done").click();
+    await page.getByTestId("account-dialog-done").click();
     await expect(accountRow(page, name)).toContainText("Subscription · Signed in");
     await expect(page.getByTestId("account-claude")).toContainText("Not signed in");
   });
@@ -111,14 +112,14 @@ for (const { device, viewport } of DEVICES) {
     await page.setViewportSize(viewport);
     await page.getByTestId("accounts-add-codex").click();
     await dialog(page).getByTestId("account-name").fill(name);
-    await dialog(page).getByTestId("account-dialog-confirm").click();
+    await page.getByTestId("account-dialog-confirm").click();
     await expect(dialog(page).getByTestId("account-user-code")).toHaveText("ABCD-12345");
     await expect(dialog(page).getByTestId("account-open-page")).toHaveText("Open auth.openai.com");
     await expect(dialog(page).getByTestId("account-code")).toHaveCount(0);
     await picture(page, "sign-in-codex");
     vendor.approve();
     await expect(dialog(page).getByTestId("account-dialog-signed-in")).toBeVisible();
-    await dialog(page).getByTestId("account-dialog-done").click();
+    await page.getByTestId("account-dialog-done").click();
     await expect(accountRow(page, name)).toContainText("Signed in");
     await expect(page.getByTestId("account-codex")).toContainText("Not signed in");
     await picture(page, "accounts");

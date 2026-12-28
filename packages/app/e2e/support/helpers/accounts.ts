@@ -43,5 +43,5 @@ export const accountDialog = (page: Page) => page.getByTestId("account-dialog");
 
 export async function finishClaudeSignIn(page: Page) {
   await accountDialog(page).getByTestId("account-code").fill("good#state");
-  await accountDialog(page).getByTestId("account-dialog-confirm").click();
+  await page.getByTestId("account-dialog-confirm").click();
 }

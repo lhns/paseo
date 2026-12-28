@@ -13,6 +13,8 @@ const en = {
   apiKey: "API key",
   agent: "Agent",
   signInWith: "Sign in with",
+  subscriptionHint:
+    "Shares your settings and chats. MCP servers that need a sign-in ask for it again.",
   name: "Name",
   namePlaceholder: "Work",
   key: "API key",
@@ -106,6 +108,8 @@ const es: AccountStrings = {
   apiKey: "Clave de API",
   agent: "Agente",
   signInWith: "Iniciar sesión con",
+  subscriptionHint:
+    "Comparte tus ajustes y chats. Los servidores MCP que requieren iniciar sesión lo piden de nuevo.",
   name: "Nombre",
   namePlaceholder: "Trabajo",
   key: "Clave de API",
@@ -197,6 +201,8 @@ const fr: AccountStrings = {
   apiKey: "Clé d'API",
   agent: "Agent",
   signInWith: "Se connecter avec",
+  subscriptionHint:
+    "Partage vos réglages et vos discussions. Les serveurs MCP qui exigent une connexion la redemandent.",
   name: "Nom",
   namePlaceholder: "Travail",
   key: "Clé d'API",
@@ -288,6 +294,8 @@ const ptBR: AccountStrings = {
   apiKey: "Chave de API",
   agent: "Agente",
   signInWith: "Entrar com",
+  subscriptionHint:
+    "Compartilha suas configurações e seus chats. Servidores MCP que exigem login pedem de novo.",
   name: "Nome",
   namePlaceholder: "Trabalho",
   key: "Chave de API",
@@ -379,6 +387,7 @@ const ru: AccountStrings = {
   apiKey: "Ключ API",
   agent: "Агент",
   signInWith: "Способ входа",
+  subscriptionHint: "Настройки и чаты общие. MCP-серверы, требующие входа, запросят его снова.",
   name: "Название",
   namePlaceholder: "Работа",
   key: "Ключ API",
@@ -471,6 +480,8 @@ const ja: AccountStrings = {
   apiKey: "API キー",
   agent: "エージェント",
   signInWith: "サインイン方法",
+  subscriptionHint:
+    "設定とチャットは共有されます。サインインが必要な MCP サーバーでは再度サインインします。",
   name: "名前",
   namePlaceholder: "仕事",
   key: "API キー",
@@ -563,6 +574,8 @@ const ko: AccountStrings = {
   apiKey: "API 키",
   agent: "에이전트",
   signInWith: "로그인 방법",
+  subscriptionHint:
+    "설정과 채팅을 공유합니다. 로그인이 필요한 MCP 서버는 다시 로그인을 요청합니다.",
   name: "이름",
   namePlaceholder: "업무",
   key: "API 키",
@@ -654,6 +667,7 @@ const zhCN: AccountStrings = {
   apiKey: "API 密钥",
   agent: "智能体",
   signInWith: "登录方式",
+  subscriptionHint: "共享你的设置和聊天。需要登录的 MCP 服务器会再次要求登录。",
   name: "名称",
   namePlaceholder: "工作",
   key: "API 密钥",
@@ -744,6 +758,7 @@ const ar: AccountStrings = {
   apiKey: "مفتاح API",
   agent: "الوكيل",
   signInWith: "تسجيل الدخول باستخدام",
+  subscriptionHint: "يشارك إعداداتك ومحادثاتك. خوادم MCP التي تتطلب تسجيل الدخول تطلبه مجددًا.",
   name: "الاسم",
   namePlaceholder: "العمل",
   key: "مفتاح API",

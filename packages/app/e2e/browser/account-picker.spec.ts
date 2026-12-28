@@ -27,9 +27,9 @@ test("the picker offers a sign-in in place of models that wouldn't answer", asyn
     // Another account is added from here, and its models are there at once.
     await picker.getByTestId("model-account-add").click();
     await accountDialog(page).getByTestId("account-name").fill("Work");
-    await accountDialog(page).getByTestId("account-dialog-confirm").click();
+    await page.getByTestId("account-dialog-confirm").click();
     await finishClaudeSignIn(page);
-    await accountDialog(page).getByTestId("account-dialog-done").click();
+    await page.getByTestId("account-dialog-done").click();
     await openModelPicker(page);
     await picker.getByTestId("model-provider-claude").click();
     await expect(picker.getByTestId("model-accounts")).toContainText("Work");
@@ -61,7 +61,7 @@ test("a phone signs in over the picker, and goes on there", async ({ page }) => 
     await expect(accountDialog(page).getByTestId("account-user-code")).toBeVisible();
     await picture(page, "picker-sign-in");
     vendor.approve();
-    await accountDialog(page).getByTestId("account-dialog-done").click();
+    await page.getByTestId("account-dialog-done").click();
     await expect(page.getByTestId("model-picker-signed-out")).toHaveCount(0);
 
     await page.getByTestId("model-accounts-manage").click();
