@@ -105,6 +105,7 @@ export function AgentSettingsDrawer({
   const [pageQuery, setPageQuery] = useState("");
   const [pageSearchKey, setPageSearchKey] = useState(0);
   const modelPage = useMobileModelPage({
+    serverId,
     providers,
     profiles: profiles?.rows ?? null,
     canCreateProfile: Boolean(onEditProfiles),
@@ -353,6 +354,7 @@ export function AgentSettingsDrawer({
           serverId={serverId}
           profiles={profiles?.rows ?? null}
           actions={pickerActions}
+          onClose={close}
         />
       );
       break;

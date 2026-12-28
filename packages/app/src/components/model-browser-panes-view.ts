@@ -1,4 +1,5 @@
 import { compareMatchScores, type MatchScore } from "@getpaseo/protocol/search/text-match";
+import type { ProviderAccount } from "@getpaseo/protocol/provider-accounts";
 import { getNextActiveIndex } from "@/components/ui/combobox-keyboard";
 import {
   MODEL_BROWSER_CREATE_PROFILE_KEY,
@@ -46,6 +47,8 @@ export interface ModelPickerInput<TProfile extends NavigableProfileRow = Navigab
   canCreateProfile: boolean;
   selectedProvider: string;
   selectedModel: string;
+  /** The agents an account can be added for from the picker. */
+  addAccountFor?: readonly string[];
 }
 
 export interface ModelPickerState {
@@ -127,6 +130,15 @@ export type ModelPickerPane<TProfile extends NavigableProfileRow = NavigableProf
       profiles: ModelPickerListItem<TProfile>[];
       items: ModelPickerListItem<TProfile>[];
     }
+  | {
+      kind: "providerSignedOut";
+      providerId: string;
+      label: string;
+      account: ProviderAccount;
+      /** Single-pane only: profiles, which may be of another account. */
+      profiles: ModelPickerListItem<TProfile>[];
+      items: ModelPickerListItem<TProfile>[];
+    }
   | { kind: "profiles"; items: ModelPickerListItem<TProfile>[] }
   | {
       kind: "search";
@@ -138,8 +150,10 @@ export type ModelPickerPane<TProfile extends NavigableProfileRow = NavigableProf
 
 export interface ModelPickerAccounts {
   agentId: string;
+  /** Empty where the agent has only its own. */
   items: { id: string; name: string }[];
   shownId: string;
+  canAdd: boolean;
 }
 
 export interface ModelPickerProjection<TProfile extends NavigableProfileRow = NavigableProfileRow> {
@@ -182,7 +196,7 @@ export function resolveModelPickerHeight(input: ModelPickerInput): number {
   if (provider) {
     // The tallest account, and the row of accounts above it.
     providerRows = Math.max(...listedEntries([provider]).map(countAllRows));
-    if (provider.accounts) providerRows += 1;
+    if (provider.accounts || canAddAccount(input, provider)) providerRows += 1;
   }
   let profileRows = 0;
   if (input.profiles !== null) {
@@ -484,6 +498,16 @@ function buildBrowsePane<TProfile extends NavigableProfileRow>(
       items: singlePaneProfiles,
     };
   }
+  if (selection.kind === "signedOut") {
+    return {
+      kind: "providerSignedOut",
+      providerId: provider.id,
+      label: provider.label,
+      account: selection.account,
+      profiles: singlePaneProfiles,
+      items: singlePaneProfiles,
+    };
+  }
   const partition = partitionFor(input, provider);
   const providerModels = buildProviderItems<TProfile>(provider.id, partition, state);
   if (layout === "singlePane" && input.profiles !== null) {
@@ -536,12 +560,23 @@ function buildAccounts(
   railKey: string,
 ): ModelPickerAccounts | null {
   const agent = input.providers.find((entry) => entry.id === railKey);
-  if (!agent?.accounts) return null;
+  if (!agent) return null;
+  const canAdd = canAddAccount(input, agent);
+  if (!agent.accounts) {
+    return canAdd
+      ? { agentId: agent.accountOf ?? agent.id, items: [], shownId: agent.id, canAdd }
+      : null;
+  }
   return {
     agentId: agent.id,
     items: agent.accounts.map(({ name, provider }) => ({ id: provider.id, name })),
     shownId: openAccount(input, state, agent).provider.id,
+    canAdd,
   };
+}
+
+function canAddAccount(input: ModelPickerInput, provider: ProviderSelectorProvider): boolean {
+  return input.addAccountFor?.includes(provider.accountOf ?? provider.id) ?? false;
 }
 
 function buildProviderItems<TProfile extends NavigableProfileRow>(

@@ -57,6 +57,7 @@ import {
 import { SearchField } from "@/components/ui/search-field";
 import { isNative, isWeb } from "@/constants/platform";
 import { hasSoftwareKeyboard, type KeyboardInputEvent } from "@/keyboard";
+import { PickerSignIn, usePickerAccounts } from "@/provider-accounts";
 import { groupProviderAccounts, pickAccountModel } from "@/provider-selection/provider-accounts";
 import type { ProviderSelectorProvider } from "@/provider-selection/provider-selection";
 import { ICON_SIZE, type Theme } from "@/styles/theme";
@@ -145,6 +146,7 @@ export function handleMobileModelPageKeyDown(
 }
 
 export function useMobileModelPage(input: {
+  serverId: string | null;
   providers: readonly ProviderSelectorProvider[];
   profiles?: readonly AgentProfilePickerRow[] | null;
   canCreateProfile?: boolean;
@@ -153,6 +155,7 @@ export function useMobileModelPage(input: {
   selectedModel: string;
 }): MobileModelPage {
   const {
+    serverId,
     providers,
     profiles = null,
     canCreateProfile = false,
@@ -160,16 +163,26 @@ export function useMobileModelPage(input: {
     selectedProvider,
     selectedModel,
   } = input;
+  const { providers: listed, addAccountFor, refresh } = usePickerAccounts(serverId, providers);
   const pageInput = useMemo<MobileModelPageInput<AgentProfilePickerRow>>(
     () => ({
-      providers: groupProviderAccounts(providers),
+      providers: groupProviderAccounts(listed),
+      addAccountFor,
       profiles,
       canCreateProfile,
       showProfilesSection,
       selectedProvider,
       selectedModel,
     }),
-    [canCreateProfile, profiles, providers, selectedModel, selectedProvider, showProfilesSection],
+    [
+      addAccountFor,
+      canCreateProfile,
+      listed,
+      profiles,
+      selectedModel,
+      selectedProvider,
+      showProfilesSection,
+    ],
   );
   const inputRef = useRef(pageInput);
   inputRef.current = pageInput;
@@ -187,7 +200,8 @@ export function useMobileModelPage(input: {
   const reset = useCallback(() => {
     setState(createMobileModelPageState(inputRef.current));
     setSearchKey((key) => key + 1);
-  }, []);
+    void refresh();
+  }, [refresh]);
   const chooseAccount = useCallback(
     (agentId: string, accountId: string) => {
       dispatch({ kind: "showAccount", agentId, accountId });
@@ -278,6 +292,8 @@ export interface MobileModelPageViewProps {
   serverId: string | null;
   /** Profiles whose model a row names, for the row's profile action. */
   profiles?: readonly AgentProfilePickerRow[] | null;
+  /** Closes the sheet the page is in. */
+  onClose: () => void;
 }
 
 type SearchEntry =
@@ -292,6 +308,7 @@ export function MobileModelPageView({
   serverId,
   profiles,
   actions,
+  onClose,
 }: MobileModelPageViewProps) {
   const { t } = useTranslation();
   const { projection, dispatch, chooseAccount } = page;
@@ -305,7 +322,13 @@ export function MobileModelPageView({
   );
   const accountBar =
     projection.kind === "browse" && projection.accounts ? (
-      <ModelAccountBar accounts={projection.accounts} onChoose={handleChooseAccount} />
+      <ModelAccountBar
+        accounts={projection.accounts}
+        serverId={serverId}
+        onChoose={handleChooseAccount}
+        onClose={onClose}
+        opensOver
+      />
     ) : null;
   const profiledLookup = useMemo(
     () => groupProfilesByProviderModel(profiles ?? NO_PROFILES),
@@ -476,6 +499,7 @@ export function MobileModelPageView({
             activeKey={page.activeKey}
             renderItem={renderItem}
             fill
+            serverId={serverId}
             onRetryProvider={actions.onRetryProvider}
             isRetryingProvider={actions.isRetryingProvider}
           />
@@ -647,6 +671,7 @@ function AccordionSectionCard({
           activeKey={activeKey}
           renderItem={renderItem}
           fill={false}
+          serverId={serverId}
           onRetryProvider={actions.onRetryProvider}
           isRetryingProvider={actions.isRetryingProvider}
         />
@@ -892,6 +917,7 @@ function SectionBody({
   activeKey,
   renderItem,
   fill,
+  serverId,
   onRetryProvider,
   isRetryingProvider,
 }: {
@@ -901,6 +927,7 @@ function SectionBody({
   renderItem: ModelItemRenderer;
   /** A lone provider's list fills the page; an open section keeps its fixed height. */
   fill: boolean;
+  serverId: string | null;
   onRetryProvider: ModelPickerActions["onRetryProvider"];
   isRetryingProvider: boolean;
 }) {
@@ -909,6 +936,13 @@ function SectionBody({
     return (
       <View style={[frameStyle, styles.centered]}>
         <ModelBrowserLoadingState />
+      </View>
+    );
+  }
+  if (body.kind === "providerSignedOut") {
+    return (
+      <View style={[frameStyle, styles.centered]}>
+        <PickerSignIn serverId={serverId} account={body.account} />
       </View>
     );
   }
