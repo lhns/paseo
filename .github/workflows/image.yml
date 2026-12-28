@@ -1,0 +1,67 @@
+# The fork's image, ghcr.io/lhns/paseo. Published only from branch "fork", as tested. The build runs
+# with a token that can only read; the job that may push runs nothing of it.
+name: Image
+
+on:
+  push:
+    branches: [fork]
+    paths-ignore: ["**/*.md"]
+  pull_request:
+    paths: ["docker/**", .github/workflows/image.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The type check needs more heap than Node takes on a small runner.
+      - run: sed -i '0,/^ENV ONNX/s//ENV NODE_OPTIONS=--max-old-space-size=6144\nENV ONNX/' docker/base/Dockerfile
+      - run: docker build -f docker/base/Dockerfile -t paseo-base:test .
+      - run: docker build -f docker/Dockerfile.fork --build-arg BASE=paseo-base:test --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$GITHUB_SHA" -t paseo:test docker
+      - run: bash docker/test-fork.sh paseo:test
+      - if: github.ref == 'refs/heads/fork' && github.event_name != 'pull_request'
+        run: docker save paseo:test | gzip -1 >/tmp/image.tar.gz
+      - if: github.ref == 'refs/heads/fork' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: /tmp/image.tar.gz
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/fork' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      actions: read
+    env:
+      IMAGE: ghcr.io/lhns/paseo
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n image -D /tmp
+          docker load </tmp/image.tar.gz
+          version=$(jq -r .version package.json)
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for tag in "$version-${GITHUB_SHA:0:12}" latest; do
+            docker tag paseo:test "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done

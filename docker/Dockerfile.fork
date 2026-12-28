@@ -1,0 +1,13 @@
+# The fork's image: Paseo as docker/base builds it, plus the agents whose accounts it manages.
+ARG BASE
+FROM ${BASE}
+
+ARG CLAUDE_CODE_VERSION=2.1.358
+ARG CODEX_VERSION=0.180.0
+USER root
+RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}" \
+ && npm cache clean --force \
+ && claude --version && codex --version
+# They come with the image, which root owns: neither can update itself.
+ENV DISABLE_AUTOUPDATER=1
+# Stays root: the entrypoint prepares the volumes, then runs Paseo and the agents as "paseo".
