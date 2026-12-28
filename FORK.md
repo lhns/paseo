@@ -35,6 +35,6 @@ Based on v0.22.2 (9e2f43e).
 | ------------------------------------------------------------------------------------------ | ------- |
 | Settings > Accounts: add, rename, sign in again and delete accounts, without a config file | done    |
 | Sign in to Claude and Codex in a dialog instead of a terminal                              | done    |
-| A missing sign-in is a sentence with a button in the chat, and the message is sent again   | planned |
+| A missing sign-in is a sentence with a button in the chat, and the message is sent again   | done    |
 | Add project > Clone: a name of one's own and a branch                                      | planned |
 | A newer Paseo                                                                              | planned |
