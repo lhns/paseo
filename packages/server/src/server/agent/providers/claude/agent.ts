@@ -98,6 +98,7 @@ import {
   claudeQuery,
   probeClaudeLaunchVersion,
   type ClaudeLaunchVersionProbe,
+  type ClaudeSessionLaunch,
   type ClaudeOptions,
   type ClaudeQueryFactory,
 } from "./query.js";
@@ -199,7 +200,7 @@ const CLAUDE_SETTING_SOURCES: NonNullable<ClaudeOptions["settingSources"]> = [
 ];
 
 const CLAUDE_SDK_MCP_INITIALIZE_VERSION_ERROR_RE =
-  /This Claude Code(?:\s+\(version\s+(.+?)\))?\s+is too old to read MCP servers from the initialize request/i;
+  /This Claude Code(?:\s+\(version\s+(.+?)\))?\s+is too old to read MCP servers (?:from the initialize request|over stdin)/i;
 
 function matchClaudeSdkMcpInitializeVersionError(
   error: unknown,
@@ -4380,9 +4381,7 @@ class ClaudeAgentSession implements AgentSession {
       query = claudeQuery(
         { prompt: input.iterable, options: built.options },
         {
-          runtimeSettings: this.runtimeSettings,
-          launchEnv: this.launchEnv,
-          wrap: this.wrap,
+          ...this.sessionLaunch(),
           queryFactory: this.queryFactory,
           onChildProcess: (child) => {
             this.childProcess = child;
@@ -4717,6 +4716,14 @@ class ClaudeAgentSession implements AgentSession {
     };
   }
 
+  private sessionLaunch(): ClaudeSessionLaunch {
+    return {
+      runtimeSettings: this.runtimeSettings,
+      launchEnv: this.launchEnv,
+      wrap: this.wrap,
+    };
+  }
+
   private async resolveMcpServersForLaunch(params: {
     claudeBinary: string;
     sdkEnv: Record<string, string>;
@@ -4744,8 +4751,7 @@ class ClaudeAgentSession implements AgentSession {
           executable: params.claudeBinary,
           cwd: this.config.cwd,
           env: params.sdkEnv,
-          runtimeSettings: this.runtimeSettings,
-          launchEnv: this.launchEnv,
+          ...this.sessionLaunch(),
         });
         if (supportsClaudeMcpServersViaInitialize(version)) {
           Object.assign(resolvedMcpServers, configuredExternal);

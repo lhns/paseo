@@ -3,6 +3,10 @@ import { getServerId } from "./server-id";
 import { projectEquivalenceViewKey } from "./project-view-key";
 import { onceConfirm } from "./confirm-dialog";
 
+export function workspaceRowTestId(workspaceId: string, serverId = getServerId()): string {
+  return `sidebar-workspace-row-${serverId}:${workspaceId}`;
+}
+
 interface ContextMenuAnchor {
   x: number;
   y: number;
