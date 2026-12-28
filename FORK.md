@@ -8,7 +8,7 @@ plugin and no server of its own. Paseo's licence applies ([LICENSE](LICENSE)).
 - Upstream's workflows for releases and deployments are removed here; only its CI runs.
 - A change belongs here if it helps in a plain Paseo. What needs a certain platform doesn't.
 
-Based on v0.22.2 (9e2f43e).
+Based on v0.22.4 (c0accf5).
 
 ## First version
 
@@ -37,4 +37,4 @@ Based on v0.22.2 (9e2f43e).
 | Sign in to Claude and Codex in a dialog instead of a terminal                              | done    |
 | A missing sign-in is a sentence with a button in the chat, and the message is sent again   | done    |
 | Add project > Clone: a name of one's own and a branch                                      | planned |
-| A newer Paseo                                                                              | planned |
+| A newer Paseo                                                                              | done    |
