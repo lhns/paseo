@@ -12,10 +12,16 @@ for _ in $(seq 60); do curl -fsS http://127.0.0.1:6767/api/health >/dev/null 2>&
 curl -fsS http://127.0.0.1:6767/api/health >/dev/null || fail "it doesn't answer"
 curl -fsS http://127.0.0.1:6767/ | grep -qi '<html' || fail "no web app"
 echo "ok: it answers and serves the web app"
-paseo() { docker exec -u paseo -e PASEO_PASSWORD="${password-made-up-password}" $name paseo "$@"; }
-if password=wrong paseo project ls >/dev/null 2>&1; then fail "a wrong password is let in"; fi
-paseo project ls >/dev/null || fail "the right password isn't let in"
+# From another container, as from another computer. Inside, its own command line is let in anyway.
+address=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $name)
+from_outside() { docker run --rm --entrypoint paseo -e PASEO_HOME= -e "PASEO_PASSWORD=$1" "$image" project ls --host "$address:6767" 2>&1; }
+said=$(from_outside made-up-password) || fail "the right password isn't let in: $said"
+for password in wrong ""; do
+  if said=$(from_outside "$password"); then fail "let in with password '$password': $said"; fi
+  grep -qiE 'password|unauthorized|auth' <<<"$said" || fail "refused for another reason: $said"
+done
 echo "ok: it wants the password"
+paseo() { docker exec -u paseo $name paseo "$@"; }
 for _ in $(seq 20); do listed=$(paseo provider ls 2>/dev/null || true); [ "$(grep -cE '^(claude|codex) .* available ' <<<"$listed")" = 2 ] && break; sleep 3; done
 [ "$(grep -cE '^(claude|codex) .* available ' <<<"$listed")" = 2 ] || fail "not both agents: $listed"
 users=$(docker exec -u paseo $name ps -eo user=,args= | grep -v ' ps -eo ')
