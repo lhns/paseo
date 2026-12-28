@@ -99,23 +99,85 @@ function signInName(request: AccountDialogRequest, draft: Draft | null): string 
   return request.account.kind === "own" ? "" : shortAccountName(request.account);
 }
 
-function Dialog({ title, children }: { title: string; children: ReactNode }) {
+interface DialogProps {
+  title: string;
+  children?: ReactNode;
+  /** What is wrong, above the buttons. */
+  problem?: string | null;
+  /** Null where closing is all there is to do. */
+  cancelLabel?: string | null;
+  onCancel?: () => void;
+  confirmLabel?: string;
+  onConfirm: () => void;
+  confirmTestID?: string;
+  disabled?: boolean;
+  loading?: boolean;
+}
+
+/** The buttons and what is wrong are in the footer, so that a small screen always shows them. */
+function Dialog({
+  title,
+  children,
+  problem,
+  cancelLabel,
+  onCancel = closeAccountDialog,
+  confirmLabel,
+  onConfirm,
+  confirmTestID = "account-dialog-confirm",
+  disabled,
+  loading,
+}: DialogProps) {
+  const { t } = useTranslation();
   const header = useMemo(() => ({ title, titleTestID: "account-dialog-title" }), [title]);
+  const footer = useMemo(
+    () => (
+      <View style={styles.footer} accessibilityLiveRegion="polite">
+        {problem ? (
+          <Text accessibilityRole="alert" style={styles.problem} testID="account-dialog-problem">
+            {problem}
+          </Text>
+        ) : null}
+        <View style={styles.actions}>
+          {cancelLabel === null ? null : (
+            <Button
+              style={styles.action}
+              variant="secondary"
+              onPress={onCancel}
+              testID="account-dialog-cancel"
+            >
+              {cancelLabel ?? t("common.actions.cancel")}
+            </Button>
+          )}
+          {confirmLabel ? (
+            <Button
+              style={styles.action}
+              variant="default"
+              onPress={onConfirm}
+              disabled={disabled}
+              loading={loading}
+              testID={confirmTestID}
+            >
+              {confirmLabel}
+            </Button>
+          ) : null}
+        </View>
+      </View>
+    ),
+    [cancelLabel, confirmLabel, confirmTestID, disabled, loading, onCancel, onConfirm, problem, t],
+  );
   return (
-    <AdaptiveModalSheet visible header={header} onClose={closeAccountDialog} desktopMaxWidth={480}>
+    <AdaptiveModalSheet
+      visible
+      header={header}
+      footer={footer}
+      onClose={closeAccountDialog}
+      desktopMaxWidth={480}
+    >
       <View style={styles.body} accessibilityLiveRegion="polite" testID="account-dialog">
         {children}
       </View>
     </AdaptiveModalSheet>
   );
-}
-
-function Problem({ text }: { text: string | null }) {
-  return text ? (
-    <Text accessibilityRole="alert" style={styles.problem} testID="account-dialog-problem">
-      {text}
-    </Text>
-  ) : null;
 }
 
 /** Saves something on the host, and says what kept it from it. */
@@ -217,13 +279,23 @@ function AddAccountDialog({
   const incomplete = !name.trim() || (way === "key" && !key.trim());
 
   return (
-    <Dialog title={t("accounts.add")}>
+    <Dialog
+      title={t("accounts.add")}
+      problem={problem}
+      confirmLabel={way === "key" ? t("accounts.add") : t("accounts.continue")}
+      onConfirm={save}
+      disabled={incomplete || saving}
+      loading={saving && way === "key"}
+    >
       {givenAgent || offered.length < 2 ? null : (
         <Field label={t("accounts.agent")}>
           <SegmentedControl options={agentOptions} value={agent} onValueChange={setAgent} fill />
         </Field>
       )}
-      <Field label={t("accounts.signInWith")}>
+      <Field
+        label={t("accounts.signInWith")}
+        hint={way === "subscription" ? t("accounts.subscriptionHint") : undefined}
+      >
         <SegmentedControl options={wayOptions} value={way} onValueChange={setWay} fill />
       </Field>
       <NameField initialValue={name} onChange={setName} onSubmit={save} />
@@ -236,13 +308,6 @@ function AddAccountDialog({
           agent={agent}
         />
       ) : null}
-      <Problem text={problem} />
-      <DialogActions
-        confirmLabel={way === "key" ? t("accounts.add") : t("accounts.continue")}
-        onConfirm={save}
-        disabled={incomplete || saving}
-        loading={saving && way === "key"}
-      />
     </Dialog>
   );
 }
@@ -276,7 +341,14 @@ function EditAccountDialog({
       ? t("accounts.renameTitle", { name: shortAccountName(account) })
       : t("accounts.replaceKeyTitle", { name: shortAccountName(account) });
   return (
-    <Dialog title={title}>
+    <Dialog
+      title={title}
+      problem={problem}
+      confirmLabel={t("accounts.save")}
+      onConfirm={save}
+      disabled={incomplete || saving}
+      loading={saving}
+    >
       {kind === "rename" ? (
         <NameField initialValue={name} onChange={setName} onSubmit={save} />
       ) : (
@@ -288,13 +360,6 @@ function EditAccountDialog({
           agent={account.agent}
         />
       )}
-      <Problem text={problem} />
-      <DialogActions
-        confirmLabel={t("accounts.save")}
-        onConfirm={save}
-        disabled={incomplete || saving}
-        loading={saving}
-      />
     </Dialog>
   );
 }
@@ -398,48 +463,36 @@ function SignInDialog({
   const send = useCallback(() => submit(code), [code, submit]);
   const service = serviceName(target.agent);
 
-  const takesCode = signIn?.status === "waiting" && !signIn.userCode;
-  let actions: ReactNode;
-  let problem: string | null = null;
+  let actions: Omit<DialogProps, "title">;
   if (signIn?.status === "done") {
-    actions = (
-      <View style={styles.actions}>
-        <Button
-          style={styles.action}
-          variant="default"
-          onPress={closeAccountDialog}
-          testID="account-dialog-done"
-        >
-          {t("accounts.done")}
-        </Button>
-      </View>
-    );
+    actions = {
+      cancelLabel: null,
+      confirmLabel: t("accounts.done"),
+      onConfirm: closeAccountDialog,
+      confirmTestID: "account-dialog-done",
+    };
   } else if (failure) {
-    problem = errorText(failure);
-    actions = (
-      <DialogActions
-        cancelLabel={onBack ? t("accounts.back") : undefined}
-        onCancel={onBack}
-        confirmLabel={t("accounts.tryAgain")}
-        onConfirm={view.retry}
-      />
-    );
+    actions = {
+      problem: errorText(failure),
+      ...(onBack ? { cancelLabel: t("accounts.back"), onCancel: onBack } : {}),
+      confirmLabel: t("accounts.tryAgain"),
+      onConfirm: view.retry,
+    };
   } else {
+    let problem: string | null = null;
     if (signIn?.codeRefused || view.invalid) problem = t("accounts.codeIncomplete");
     else if (view.problem) problem = t("accounts.notReachable");
-    actions = (
-      <DialogActions
-        confirmLabel={takesCode ? t("accounts.signIn") : undefined}
-        onConfirm={send}
-        disabled={!code.trim()}
-      />
-    );
+    const takesCode = signIn?.status === "waiting" && !signIn.userCode;
+    actions = {
+      problem,
+      confirmLabel: takesCode ? t("accounts.signIn") : undefined,
+      onConfirm: send,
+      disabled: !code.trim(),
+    };
   }
   return (
-    <Dialog title={t("accounts.signInTitle", { service })}>
+    <Dialog title={t("accounts.signInTitle", { service })} {...actions}>
       <SignInStep view={view} service={service} name={name} onCode={setCode} onSubmit={send} />
-      <Problem text={problem} />
-      {actions}
     </Dialog>
   );
 }
@@ -539,52 +592,14 @@ function SignInStep({
   );
 }
 
-function DialogActions({
-  cancelLabel,
-  onCancel = closeAccountDialog,
-  confirmLabel,
-  onConfirm,
-  disabled,
-  loading,
-}: {
-  cancelLabel?: string;
-  onCancel?: () => void;
-  confirmLabel?: string;
-  onConfirm: () => void;
-  disabled?: boolean;
-  loading?: boolean;
-}) {
-  const { t } = useTranslation();
-  return (
-    <View style={styles.actions}>
-      <Button
-        style={styles.action}
-        variant="secondary"
-        onPress={onCancel}
-        testID="account-dialog-cancel"
-      >
-        {cancelLabel ?? t("common.actions.cancel")}
-      </Button>
-      {confirmLabel ? (
-        <Button
-          style={styles.action}
-          variant="default"
-          onPress={onConfirm}
-          disabled={disabled}
-          loading={loading}
-          testID="account-dialog-confirm"
-        >
-          {confirmLabel}
-        </Button>
-      ) : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create((theme) => ({
   body: {
     gap: theme.spacing[4],
     paddingBottom: theme.spacing[2],
+  },
+  footer: {
+    flex: 1,
+    gap: theme.spacing[3],
   },
   actions: {
     flexDirection: "row",
