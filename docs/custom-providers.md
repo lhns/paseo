@@ -322,6 +322,8 @@ You can create multiple entries that extend the same built-in provider. Each has
 
 The app treats such an entry as an **account** of the agent it extends, and the agent's own entry as its default account. The model picker lists the agent once, with its accounts above the models, and Settings > Providers lists them below the agent. An account is named by its `label` without the agent's name where that only repeats it: "Claude (Work)" reads "Work".
 
+Settings > Accounts makes these entries for Claude and Codex subscriptions and API keys; you need the config file only for what it doesn't offer. [provider-accounts.md](provider-accounts.md) says where it keeps sign-ins, and why it doesn't use `CLAUDE_CONFIG_DIR` as the example below does.
+
 "Profile" here means a provider alias, and it is not an **Agent profile** — that is a named bundle of provider, model, mode, thinking option and features, stored under `daemon.agentProfiles`. See [glossary.md](glossary.md) for all four senses of the word.
 
 Example: two different Anthropic accounts as separate profiles:

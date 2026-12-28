@@ -37,6 +37,19 @@ function outboundMessage(type: SessionOutboundMessage["type"]): SessionOutboundM
 }
 
 describe("SessionAuthorization", () => {
+  test("only a client that may change the config signs in, adds or changes accounts", () => {
+    const reader = new SessionAuthorization(["daemon.read", "workspace.write", "workspace.manage"]);
+    const manager = new SessionAuthorization(["daemon.manage"]);
+    const operations = inboundOperationTypes().filter(
+      (type) => type.startsWith("provider.account.") && type !== "provider.account.list.request",
+    );
+    expect(operations.length).toBeGreaterThan(0);
+    for (const type of operations) {
+      expect(reader.allowsInbound(inboundMessage(type))).toBe(false);
+      expect(manager.allowsInbound(inboundMessage(type))).toBe(true);
+    }
+  });
+
   test("owner authority covers every session operation", () => {
     const authorization = new SessionAuthorization(OWNER_PERMISSIONS);
 

@@ -72,6 +72,7 @@ import { WorkspaceExplorerOpenGesture } from "@/mobile-panels/explorer-open-gest
 import { WorkspaceSwitchDeck } from "@/mobile-panels/switch-cover";
 import { ProviderSettingsHost } from "@/components/provider-settings-host";
 import { ConfirmDialogHost } from "@/components/confirm-dialog/host";
+import { AccountDialogHost } from "@/provider-accounts";
 import { WorkspaceSetupDialog } from "@/components/workspace-setup-dialog";
 import { WorkspaceShortcutTargetsSubscriber } from "@/components/workspace-shortcut-targets-subscriber";
 import { FloatingPanelPortalHost } from "@/components/ui/floating-panel-portal";
@@ -579,6 +580,7 @@ function AppContainer({ children, chromeEnabled: chromeEnabledOverride }: AppCon
         <PluginExecutionApprovalSheet />
         <McpServerApprovalPrompts />
         <ProviderSettingsHost />
+        <AccountDialogHost />
         <ConfirmDialogHost />
         <WorkspaceSetupDialog />
         <KeyboardShortcutsDialog />

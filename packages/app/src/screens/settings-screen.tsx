@@ -39,6 +39,7 @@ import MessageSquare from "lucide-react-native/icons/message-square";
 import Layers from "lucide-react-native/icons/layers";
 import Laptop from "lucide-react-native/icons/laptop";
 import Cable from "lucide-react-native/icons/cable";
+import UserRound from "lucide-react-native/icons/user-round";
 import { McpServerSettings } from "@/mcp-server";
 import { useHostFeature } from "@/runtime/host-features";
 import { DropdownTrigger } from "@/components/ui/dropdown-trigger";
@@ -141,6 +142,7 @@ import {
   type PluginPageSubject,
 } from "@/plugins/gallery";
 import { HostVoicePage } from "@/screens/settings/voice/voice-page";
+import { AccountsPage } from "@/provider-accounts";
 import ProjectsScreen from "@/screens/projects-screen";
 import ProjectSettingsScreen from "@/screens/project-settings-screen";
 import { ProviderDetailPage } from "@/provider-settings";
@@ -236,6 +238,7 @@ interface HostSectionItem {
 
 const HOST_SECTION_ITEMS: HostSectionItem[] = [
   { id: "providers", labelKey: "settings.hostSections.providers", icon: Boxes },
+  { id: "accounts", labelKey: "accounts.title", icon: UserRound },
   { id: "agent-profiles", labelKey: "settings.hostSections.agentProfiles", icon: Layers },
   { id: "tools", labelKey: "settings.hostSections.tools", icon: Sparkles },
   { id: "projects", labelKey: "settings.projects", icon: FolderOpen },
@@ -255,6 +258,8 @@ const HOST_SECTION_ITEMS: HostSectionItem[] = [
 
 function renderHostSettingsContent(view: Extract<SettingsView, { kind: "host" }>): ReactNode {
   switch (view.section) {
+    case "accounts":
+      return <AccountsPage serverId={view.serverId} />;
     case "providers":
       return <HostProvidersPage serverId={view.serverId} />;
     case "agent-profiles":
@@ -1198,8 +1203,11 @@ function SettingsSidebar({
   const isDesktopApp = isElectronRuntime();
   const hardwareKeyboardPresent = useHardwareKeyboardPresent();
   const supportsMcpServer = useHostFeature(activeHostServerId, "mcpServer");
+  const supportsAccounts = useHostFeature(activeHostServerId, "providerAccounts");
   const hostItems = HOST_SECTION_ITEMS.filter(
-    (item) => item.id !== "mcp-server" || supportsMcpServer,
+    (item) =>
+      (item.id !== "mcp-server" || supportsMcpServer) &&
+      (item.id !== "accounts" || supportsAccounts),
   );
   const items = SIDEBAR_SECTION_ITEMS.filter((item) =>
     isSectionAvailable(item, isDesktopApp, hardwareKeyboardPresent),

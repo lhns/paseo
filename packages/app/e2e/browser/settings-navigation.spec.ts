@@ -212,9 +212,10 @@ test.describe("Settings sidebar scroll position", () => {
       // Playwright scrolls a clipped button into view before clicking it, which would move the
       // offset this step checks. Scroll up first so Shortcuts is fully visible.
       await scrollSettingsSidebarUp(page, 60);
-      await expectSettingsSidebarScrollOffset(page, appScrollTop - 60);
+      const scrolledUp = Math.max(0, appScrollTop - 60);
+      await expectSettingsSidebarScrollOffset(page, scrolledUp);
       await openSettingsSection(page, "shortcuts");
-      await expectSettingsSidebarScrollOffset(page, appScrollTop - 60);
+      await expectSettingsSidebarScrollOffset(page, scrolledUp);
     });
   });
 });

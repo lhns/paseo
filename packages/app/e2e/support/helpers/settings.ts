@@ -66,6 +66,7 @@ export type SettingsSection = keyof typeof SECTION_LABELS;
 
 type HostSection =
   | "providers"
+  | "accounts"
   | "agent-profiles"
   | "tools"
   | "projects"

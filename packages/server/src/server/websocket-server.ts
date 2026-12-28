@@ -140,6 +140,7 @@ function resolveAgentMessageQueueStore(
 }
 import type { HubExecutionAgents } from "./hub/daemon-executions.js";
 import { ProviderSnapshotManager } from "./agent/provider-snapshot-manager.js";
+import { ProviderAccounts } from "./agent/provider-accounts/index.js";
 import { attachMutableProviderConfigOwner } from "./agent/mutable-provider-config-owner.js";
 import type {
   WorkspaceGitRuntimeSnapshot,
@@ -850,6 +851,7 @@ export class VoiceAssistantWebSocketServer {
   // from any client or background caller coordinate through one boundary.
   private readonly workspaceArchiveOperations: WorkspaceArchiveOperations;
   private readonly providerSnapshotManager: ProviderSnapshotManager;
+  private readonly providerAccounts: ProviderAccounts;
   private onLifecycleIntent!: ((intent: SessionLifecycleIntent) => void) | null;
   private onBranchChanged!:
     | ((workspaceId: string, oldBranch: string | null, newBranch: string | null) => void)
@@ -1163,6 +1165,13 @@ export class VoiceAssistantWebSocketServer {
       store: this.daemonConfigStore,
       providerSnapshotManager: this.providerSnapshotManager,
       updateProviderRegistry: (state) => this.agentManager.updateProviderRegistry(state),
+    });
+    this.providerAccounts = new ProviderAccounts({
+      paseoHome,
+      configStore: this.daemonConfigStore,
+      providers: this.providerSnapshotManager,
+      agents: this.agentManager,
+      logger: this.logger,
     });
     const unsubscribeChange = this.daemonConfigStore.onChange((config) => {
       this.broadcastDaemonConfigChanged(config);
@@ -1622,6 +1631,7 @@ export class VoiceAssistantWebSocketServer {
     }
 
     await Promise.all(cleanupPromises);
+    await this.providerAccounts.dispose();
     this.providerSnapshotManager.destroy();
     await this.checkoutDiffManager.dispose();
     await this.workspaceGitService.dispose();
@@ -2185,6 +2195,7 @@ export class VoiceAssistantWebSocketServer {
       speechModels: this.speech,
       terminalManager: this.terminalManager,
       providerSnapshotManager: this.providerSnapshotManager,
+      providerAccounts: this.providerAccounts,
       hubExecutionAgents: options.hubExecutionAgents,
       hubRelationships: options.hubRelationships,
       scriptRuntimeStore: this.scriptRuntimeStore ?? undefined,
@@ -2627,6 +2638,7 @@ export class VoiceAssistantWebSocketServer {
         // COMPAT(daemonToolsConfig): added in v0.18.2, remove gate after 2027-06-01.
         daemonToolsConfig: true,
         providerInstallation: true,
+        providerAccounts: true,
         ownedSubscriptions: true,
         providerOptionControls: true,
         entityMetadata: true,
