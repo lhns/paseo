@@ -500,6 +500,29 @@ describe("dispatchComposerAgentMessage", () => {
     expect(client.calls[0]?.options.activeTurnBehavior).toBe("steer");
   });
 
+  it("sends an earlier message's attachments again as the host got them", async () => {
+    const client = createFakeSendClient();
+    const uploaded: UploadedFileAttachment = {
+      type: "uploaded_file",
+      id: "upload-1",
+      fileName: "notes.txt",
+      mimeType: "text/plain",
+      size: 3,
+      path: "/uploads/notes.txt",
+    };
+
+    await dispatchComposerAgentMessage({
+      client,
+      agentId: "agent",
+      text: "again",
+      attachments: [],
+      wire: { images: [], attachments: [uploaded] },
+      submission: createFakeStream(),
+    });
+
+    expect(client.calls[0]?.options.attachments).toEqual([uploaded]);
+  });
+
   it("never stamps a client-guessed turnId on optimistic user messages", async () => {
     const steerClient = createFakeSendClient();
     const steerStream = createFakeStream();

@@ -217,6 +217,8 @@ export interface DispatchComposerAgentMessageInput {
   waitForAgentArchiveSettled?: () => Promise<void>;
   onProviderSwitchCommitted?: (agent: AgentSnapshotPayload | undefined) => void | Promise<void>;
   onProviderSwitchQueued?: () => void;
+  /** In place of `attachments`: what an earlier message held, as the host got it. */
+  wire?: { images: AttachmentMetadata[]; attachments: AgentAttachment[] };
 }
 
 function buildPendingProviderSwitch(
@@ -254,9 +256,11 @@ function isQueuedDeliveryResult(result: unknown): boolean {
 export async function dispatchComposerAgentMessage(
   input: DispatchComposerAgentMessageInput,
 ): Promise<void> {
-  const wirePayload = splitComposerAttachmentsForSubmit(input.attachments, {
-    format: input.attachmentSubmitFormat,
-  });
+  const wirePayload =
+    input.wire ??
+    splitComposerAttachmentsForSubmit(input.attachments, {
+      format: input.attachmentSubmitFormat,
+    });
   const clientMessageId = generateMessageId();
   const timestamp = new Date();
   const sent = separateUploadedImages(wirePayload.attachments);
