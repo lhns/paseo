@@ -39,6 +39,8 @@ The host runs the vendor's own command (`claude auth login`, `codex login --devi
 
 `status` commands call an expired login signed in. The host therefore also remembers which accounts a vendor refused in a turn, until their login changes. Where a command can't tell, `signedIn` is `null` and the app claims nothing.
 
+A new chat never starts on an account known to be signed out while its agent has another: the agent's own comes first, then the first in the list, and `null` counts as signed in. An existing chat keeps its account and says what is missing.
+
 Running agents read a new login with their next message. The chat sends the failed one again without restarting them.
 
 ## Deleting

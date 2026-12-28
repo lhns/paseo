@@ -13,6 +13,8 @@ import {
   type ProviderSelectorProvider,
 } from "@/provider-selection/provider-selection";
 import { filterSelectableModels } from "@/provider-selection/model-catalog";
+import { replaceSignedOutAccounts } from "@/provider-selection/provider-accounts";
+import { useProviderAccounts } from "@/provider-accounts/data";
 import { OptimisticFormPreferences } from "@/create-agent-preferences/optimistic-preferences";
 import { applyAgentProfilePreferences } from "@/create-agent-preferences/preferences";
 import { useProvidersSnapshot } from "./use-providers-snapshot";
@@ -270,6 +272,17 @@ export function useAgentFormState(options: UseAgentFormStateOptions): UseAgentFo
     providerPreferences: (provider) =>
       preferenceOverlayRef.current.current().providerPreferences?.[provider],
   };
+  const { accounts } = useProviderAccounts(serverId);
+  const signedOutReplacements = useMemo(
+    () =>
+      replaceSignedOutAccounts(
+        accounts ?? [],
+        (id) =>
+          snapshotSelectableProviderDefinitionMap.has(id) &&
+          Boolean(snapshotProviderModelsByProvider.get(id)?.length),
+      ),
+    [accounts, snapshotProviderModelsByProvider, snapshotSelectableProviderDefinitionMap],
+  );
   const modelSelectorProviders = snapshotModelSelectorProviders;
   const availableModels = snapshotSelectedProviderModels;
   const modeOptions = snapshotSelectedProviderModes;
@@ -293,6 +306,7 @@ export function useAgentFormState(options: UseAgentFormStateOptions): UseAgentFo
       preferences,
       providerModelsByProvider: snapshotProviderModelsByProvider,
       allowedProviderMap: snapshotResolvableProviderDefinitionMap,
+      signedOutReplacements,
     });
   }, [
     serverId,
@@ -304,6 +318,7 @@ export function useAgentFormState(options: UseAgentFormStateOptions): UseAgentFo
     preferences,
     snapshotProviderModelsByProvider,
     snapshotResolvableProviderDefinitionMap,
+    signedOutReplacements,
     dispatch,
   ]);
 

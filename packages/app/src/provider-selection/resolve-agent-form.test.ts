@@ -15,6 +15,7 @@ import {
   type ProviderModelsByProvider,
   type UserModifiedFields,
 } from "./resolve-agent-form";
+import { replaceSignedOutAccounts } from "./provider-accounts";
 import { buildProviderDefinitions } from "@/utils/provider-definitions";
 import type { AgentProviderDefinition } from "@getpaseo/protocol/provider-manifest";
 import type {
@@ -1544,4 +1545,86 @@ it("preserves saved thinking when a legacy default-model fork resolves", () => {
   );
   expect(resolved.model).toBe("gpt-5.3-codex");
   expect(resolved.thinkingOptionId).toBe("low");
+});
+
+describe("a new chat and an account that is signed out", () => {
+  const account = (id: string, signedIn: boolean | null, agent = "claude") => ({
+    id,
+    agent,
+    label: id,
+    kind: id === agent ? ("own" as const) : ("subscription" as const),
+    signedIn,
+  });
+  const opus = (provider: string) => ({ provider, id: "opus", label: "Opus" });
+  const sonnet = (provider: string) => ({
+    provider,
+    id: "sonnet",
+    label: "Sonnet",
+    isDefault: true,
+  });
+  const inputs = {
+    type: "INPUTS_CHANGED" as const,
+    serverId: "host",
+    isVisible: true,
+    isCreateFlow: true,
+    isPreferencesLoading: false,
+    hasSnapshot: true,
+    initialValues: undefined,
+    preferences: {
+      provider: "work",
+      providerPreferences: { work: { model: "opus", mode: "plan" } },
+    },
+    allowedProviderMap: new Map([
+      ["claude", TEST_CLAUDE_DEFINITION],
+      ["work", { ...TEST_CLAUDE_DEFINITION, id: "work" }],
+    ]),
+    providerModelsByProvider: makeProviderModelsByProvider([
+      ["claude", [opus("claude"), sonnet("claude")]],
+      ["work", [opus("work"), sonnet("work")]],
+    ]),
+  };
+
+  it("starts with the agent's own, then the first in the list, and counts unknown as usable", () => {
+    const replacement = (...accounts: ReturnType<typeof account>[]) =>
+      replaceSignedOutAccounts(accounts, (id) => id !== "broken").get("work");
+    const work = account("work", false);
+    expect(replacement(account("team", true), account("claude", true), work)).toBe("claude");
+    expect(replacement(account("claude", null), account("team", true), work)).toBe("claude");
+    expect(
+      replacement(
+        account("claude", false),
+        work,
+        account("broken", true),
+        account("a", null),
+        account("b", true),
+      ),
+    ).toBe("a");
+    expect(replacement(account("claude", false), work)).toBeUndefined();
+    expect(replacement(account("codex", true, "codex"), work)).toBeUndefined();
+    expect(replacement(account("claude", true), account("work", null))).toBeUndefined();
+  });
+
+  it("leaves it once that is known, and keeps the model and mode", () => {
+    const before = resolveAgentForm(makeState(), inputs);
+    expect(before.form).toMatchObject({ provider: "work", model: "opus", modeId: "plan" });
+    const known = { ...inputs, signedOutReplacements: new Map([["work", "claude"]]) };
+    const after = resolveAgentForm(before, known);
+    expect(after.form).toMatchObject({ provider: "claude", model: "opus", modeId: "plan" });
+    expect(resolveAgentForm(after, known)).toBe(after);
+    expect(resolveAgentForm(makeState(), known).form.provider).toBe("claude");
+  });
+
+  it("takes the default model where the account hasn't the chosen one", () => {
+    const onlySonnet = makeProviderModelsByProvider([
+      ["claude", [sonnet("claude")]],
+      ["work", null],
+    ]);
+    const after = resolveAgentForm(makeState(), {
+      ...inputs,
+      providerModelsByProvider: onlySonnet,
+      signedOutReplacements: new Map([["work", "claude"]]),
+    });
+    expect(after.form).toMatchObject({ provider: "claude", model: "sonnet" });
+    expect(after.resolution.status).toBe("completed");
+  });
 });
