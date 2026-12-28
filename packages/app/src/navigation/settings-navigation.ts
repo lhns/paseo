@@ -83,6 +83,10 @@ export function openProjectSettings(serverId: string, projectId: string): void {
   router.push(buildProjectSettingsRoute(serverId, projectId));
 }
 
+export function openAccountsSettings(serverId: string): void {
+  router.push(buildSettingsHostSectionRoute(serverId, "accounts"));
+}
+
 export function openProviderSettings(serverId: string, providerId: string): void {
   router.push(buildProviderSettingsRoute(serverId, providerId));
 }

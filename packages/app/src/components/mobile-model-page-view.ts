@@ -37,6 +37,7 @@ export interface MobileModelPageInput<TProfile extends NavigableProfileRow = Nav
   showProfilesSection?: boolean;
   selectedProvider: string;
   selectedModel: string;
+  addAccountFor?: readonly string[];
 }
 
 export interface MobileModelPageState {
@@ -77,7 +78,7 @@ export type MobileModelSection = MobileProfilesSection | MobileProviderSection;
 
 export type MobileModelBody<TProfile extends NavigableProfileRow = NavigableProfileRow> = Extract<
   ModelPickerPane<TProfile>,
-  { kind: "profiles" | "provider" | "providerLoading" | "providerError" }
+  { kind: "profiles" | "provider" | "providerLoading" | "providerError" | "providerSignedOut" }
 >;
 
 export type MobileModelPageProjection<TProfile extends NavigableProfileRow = NavigableProfileRow> =
@@ -311,6 +312,7 @@ function buildSectionBody<TProfile extends NavigableProfileRow>(
       canCreateProfile: false,
       selectedProvider: input.selectedProvider,
       selectedModel: input.selectedModel,
+      addAccountFor: input.addAccountFor,
     },
     {
       query: "",

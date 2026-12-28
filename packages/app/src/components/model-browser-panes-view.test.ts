@@ -630,3 +630,62 @@ describe("model picker keyboard", () => {
     expect(press(pickerInput, state, "ArrowDown", { metaKey: true })).toBeNull();
   });
 });
+
+describe("accounts", () => {
+  const work = {
+    id: "claude-work",
+    agent: "claude",
+    label: "Claude (Work)",
+    kind: "subscription" as const,
+    signedIn: false,
+  };
+  const signedOut: ProviderSelectorProvider = {
+    id: "claude",
+    label: "Claude",
+    modelSelection: claude.modelSelection,
+    accounts: [
+      { name: "Default", provider: claude },
+      {
+        name: "Work",
+        provider: {
+          id: "claude-work",
+          label: "Claude · Work",
+          accountOf: "claude",
+          modelSelection: { kind: "signedOut", account: work },
+        },
+      },
+    ],
+  };
+
+  it("shows a signed-out account without its models, also in the search", () => {
+    const pickerInput = input({ providers: [signedOut, codex], profiles: null });
+    const looked = reduceModelPicker(createModelPickerState(pickerInput), {
+      kind: "showAccount",
+      agentId: "claude",
+      accountId: "claude-work",
+    });
+    const browsed = projectModelPicker(pickerInput, { ...looked, railKey: "claude" });
+    expect(browsed.pane).toMatchObject({ kind: "providerSignedOut", account: work, items: [] });
+
+    const search = projectModelPicker(pickerInput, { ...looked, query: "opus-5.5" });
+    const found = search.pane.items.map((item) => item.kind === "model" && item.row.provider);
+    expect(found).toEqual(["claude"]);
+  });
+
+  it("offers another account only for the agents that take one", () => {
+    const pickerInput = input({
+      providers: [claude, pi],
+      profiles: null,
+      addAccountFor: ["claude", "codex"],
+    });
+    const accountsAt = (railKey: string) =>
+      projectModelPicker(pickerInput, { ...createModelPickerState(pickerInput), railKey }).accounts;
+    expect(accountsAt("claude")).toEqual({
+      agentId: "claude",
+      items: [],
+      shownId: "claude",
+      canAdd: true,
+    });
+    expect(accountsAt("pi")).toBeNull();
+  });
+});

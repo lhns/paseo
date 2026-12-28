@@ -1,29 +1,76 @@
+import Plus from "lucide-react-native/icons/plus";
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import type { ModelPickerAccounts } from "@/components/model-browser-panes-view";
 import { Button } from "@/components/ui/button";
+import { useCurrentOverlayLayer } from "@/lib/overlay-root";
+import { openAccountsSettings } from "@/navigation/settings-navigation";
+import { openAccountDialog } from "@/provider-accounts";
 
-/** The accounts of one agent, above its models. */
+/** The accounts of one agent, above its models, and the ways to another one. */
 export function ModelAccountBar({
   accounts,
+  serverId,
   onChoose,
+  onClose,
+  opensOver = false,
 }: {
   accounts: ModelPickerAccounts;
+  serverId: string | null;
   onChoose: (agentId: string, accountId: string) => void;
+  /** Closes the picker. */
+  onClose: () => void;
+  /** The picker is a sheet, and the dialog opens over it. */
+  opensOver?: boolean;
 }) {
+  const { t } = useTranslation();
+  const overlayParentLayer = useCurrentOverlayLayer();
+  const { agentId } = accounts;
+  const add = useCallback(() => {
+    if (!serverId) return;
+    if (!opensOver) onClose();
+    openAccountDialog({
+      kind: "add",
+      serverId,
+      agent: agentId,
+      overlayParentLayer: opensOver ? overlayParentLayer : 0,
+    });
+  }, [agentId, onClose, opensOver, overlayParentLayer, serverId]);
+  const manage = useCallback(() => {
+    if (!serverId) return;
+    onClose();
+    openAccountsSettings(serverId);
+  }, [onClose, serverId]);
   return (
     <View style={styles.bar} testID="model-accounts">
       {accounts.items.map((account) => (
         <AccountButton
           key={account.id}
-          agentId={accounts.agentId}
+          agentId={agentId}
           id={account.id}
           name={account.name}
           selected={account.id === accounts.shownId}
           onPress={onChoose}
         />
       ))}
+      {accounts.canAdd ? (
+        <>
+          <Button
+            size="sm"
+            variant="ghost"
+            leftIcon={Plus}
+            onPress={add}
+            testID="model-account-add"
+          >
+            {t("accounts.add")}
+          </Button>
+          <Button size="sm" variant="ghost" onPress={manage} testID="model-accounts-manage">
+            {t("accounts.manage")}
+          </Button>
+        </>
+      ) : null}
     </View>
   );
 }

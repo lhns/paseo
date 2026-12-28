@@ -72,6 +72,7 @@ import type { KeyboardInputEvent } from "@/keyboard";
 import { KeyboardToggleClose } from "@/hooks/use-keyboard-toggle";
 import { useCurrentOverlayLayer } from "@/lib/overlay-root";
 import type { ModelFoldKind } from "@/provider-selection/model-curation";
+import { PickerSignIn, usePickerAccounts } from "@/provider-accounts";
 import { groupProviderAccounts, pickAccountModel } from "@/provider-selection/provider-accounts";
 import type { ProviderSelectorProvider } from "@/provider-selection/provider-selection";
 import { useProviderSettingsStore } from "@/stores/provider-settings-store";
@@ -140,15 +141,21 @@ export function DesktopModelPicker({
   toggleActionId,
   ...actions
 }: DesktopModelPickerProps) {
+  const { providers: listed, addAccountFor, refresh } = usePickerAccounts(serverId, providers);
+  useEffect(() => {
+    // It may have changed since, such as by a sign-in in a terminal.
+    if (open) void refresh();
+  }, [open, refresh]);
   const input = useMemo<ModelPickerInput<AgentProfilePickerRow>>(
     () => ({
-      providers: groupProviderAccounts(providers),
+      providers: groupProviderAccounts(listed),
+      addAccountFor,
       profiles: profiles?.rows ?? null,
       canCreateProfile: Boolean(actions.onEditProfiles),
       selectedProvider,
       selectedModel,
     }),
-    [actions.onEditProfiles, profiles, providers, selectedModel, selectedProvider],
+    [actions.onEditProfiles, addAccountFor, listed, profiles, selectedModel, selectedProvider],
   );
   const layout = resolveModelPickerLayout(input);
   const height = useMemo(() => resolveModelPickerHeight(input), [input]);
@@ -183,6 +190,7 @@ export function DesktopModelPicker({
         pickerHeight={height}
         serverId={serverId}
         keyboardHandlerRef={keyboardHandlerRef}
+        onClose={close}
         {...actions}
       />
     </Combobox>
@@ -195,8 +203,10 @@ function ModelPickerBody({
   pickerHeight,
   serverId,
   keyboardHandlerRef,
+  onClose,
   ...actions
 }: ModelPickerActions & {
+  onClose: () => void;
   input: ModelPickerInput<AgentProfilePickerRow>;
   pickerHeight: number;
   serverId: string | null;
@@ -335,9 +345,14 @@ function ModelPickerBody({
   const accountBar = useMemo(
     () =>
       projection.accounts ? (
-        <ModelAccountBar accounts={projection.accounts} onChoose={chooseAccount} />
+        <ModelAccountBar
+          accounts={projection.accounts}
+          serverId={serverId}
+          onChoose={chooseAccount}
+          onClose={onClose}
+        />
       ) : null,
-    [chooseAccount, projection.accounts],
+    [chooseAccount, onClose, projection.accounts, serverId],
   );
 
   const isSearching = projection.pane.kind === "search" || projection.pane.kind === "noMatches";
@@ -354,6 +369,7 @@ function ModelPickerBody({
         onActivate={handleActivate}
         actions={stableActions}
         accountBar={accountBar}
+        onLeave={onClose}
       />
     );
   } else {
@@ -370,6 +386,7 @@ function ModelPickerBody({
           onActivate={handleActivate}
           actions={stableActions}
           accountBar={accountBar}
+          onLeave={onClose}
         />
       </View>
     );
@@ -517,6 +534,7 @@ type ListEntry =
 function paneHasInlineProfiles(pane: ModelPickerPane<AgentProfilePickerRow>): boolean {
   return (
     (pane.kind === "provider" ||
+      pane.kind === "providerSignedOut" ||
       pane.kind === "providerLoading" ||
       pane.kind === "providerError") &&
     pane.profiles.length > 0
@@ -535,6 +553,7 @@ function useListEntries(pane: ModelPickerPane<AgentProfilePickerRow>): ListEntry
     if (paneHasInlineProfiles(pane)) {
       if (
         pane.kind !== "provider" &&
+        pane.kind !== "providerSignedOut" &&
         pane.kind !== "providerLoading" &&
         pane.kind !== "providerError"
       ) {
@@ -623,9 +642,11 @@ function ListPane({
   onActivate,
   actions,
   accountBar,
+  onLeave,
 }: {
   projection: ModelPickerProjection<AgentProfilePickerRow>;
   accountBar: ReactNode;
+  onLeave: () => void;
   pickerHeight: number;
   /** Each query is a new result list, which opens at its top. */
   query: string;
@@ -704,9 +725,9 @@ function ListPane({
     ],
   );
 
-  const inlineStateFooter = useMemo(
-    () => (entries.length > 0 ? <PaneState pane={pane} actions={actions} /> : null),
-    [actions, entries.length, pane],
+  const paneState = useMemo(
+    () => <PaneState pane={pane} actions={actions} serverId={serverId} onLeave={onLeave} />,
+    [actions, onLeave, pane, serverId],
   );
 
   return (
@@ -721,10 +742,10 @@ function ListPane({
           listKey={inSearch ? query : paneListKey}
           visibleCount={visibleCount}
           renderEntry={renderEntry}
-          listFooter={inlineStateFooter}
+          listFooter={paneState}
         />
       ) : (
-        <PaneState pane={pane} actions={actions} />
+        paneState
       )}
     </View>
   );
@@ -884,12 +905,19 @@ export function CustomizeProviderButton({
 function PaneState({
   pane,
   actions,
+  serverId,
+  onLeave,
 }: {
   pane: ModelPickerPane<AgentProfilePickerRow>;
   actions: ModelPickerActions;
+  serverId: string | null;
+  onLeave: () => void;
 }) {
   const { onRetryProvider, isRetryingProvider } = actions;
   if (pane.kind === "providerLoading") return <ModelBrowserLoadingState />;
+  if (pane.kind === "providerSignedOut") {
+    return <PickerSignIn serverId={serverId} account={pane.account} onOpen={onLeave} />;
+  }
   if (pane.kind === "providerError") {
     return (
       <ProviderErrorEmptyState

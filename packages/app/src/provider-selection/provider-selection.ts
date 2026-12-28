@@ -4,6 +4,7 @@ import type {
   AgentProvider,
   ProviderSnapshotEntry,
 } from "@getpaseo/protocol/agent-types";
+import type { ProviderAccount as WireProviderAccount } from "@getpaseo/protocol/provider-accounts";
 import type { AgentProviderDefinition } from "@getpaseo/protocol/provider-manifest";
 import type { DraftCommandTarget } from "@/agent-commands";
 import { i18n } from "@/i18n/i18next";
@@ -34,7 +35,9 @@ function buildModelRowKey(provider: string, modelId: string): string {
 export type ProviderModelSelection =
   | { kind: "models"; rows: ProviderSelectionModelRow[] }
   | { kind: "loading" }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string }
+  /** An account whose sign-in is missing, so that none of its models would answer. */
+  | { kind: "signedOut"; account: WireProviderAccount };
 
 export interface ProviderSelectorProvider {
   id: string;
