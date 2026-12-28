@@ -10,6 +10,19 @@ plugin and no server of its own. Paseo's licence applies ([LICENSE](LICENSE)).
 
 Based on v0.22.2 (9e2f43e).
 
+## Try it
+
+The image `ghcr.io/lhns/paseo:latest` has Paseo's server, its web app, Claude Code and Codex (amd64):
+
+```sh
+docker run -d --name paseo -p 127.0.0.1:6767:6767 -e PASEO_PASSWORD=choose-one \
+  -v paseo-home:/home/paseo -v paseo-code:/workspace ghcr.io/lhns/paseo:latest
+```
+
+Open http://localhost:6767, enter the password, then Settings > Accounts. To reach it from other
+devices, put a reverse proxy with TLS before it and name its host in `PASEO_HOSTNAMES`; see
+[docs/docker.md](docs/docker.md). Agents can do in the container whatever you let them.
+
 ## First version
 
 | Change                                                                                                                                          | State |
