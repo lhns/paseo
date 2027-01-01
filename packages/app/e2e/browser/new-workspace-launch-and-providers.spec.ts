@@ -663,6 +663,7 @@ test.describe("New workspace provider defaults", () => {
         { id: RECOVERY_MODEL, label: RECOVERY_LABEL, description: "Model restoration diagnostic" },
       ],
       command: [process.execPath],
+      alone: true,
     });
     const client = await connectDaemonClient<DaemonClient>({ clientIdPrefix: "model-recovery" });
     try {

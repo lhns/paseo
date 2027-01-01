@@ -2180,6 +2180,7 @@ export const zhCN: TranslationResources = {
     },
   },
   providerSelection: {
+    defaultAccount: "默认",
     defaultModel: "默认",
     selectModel: "选择模型",
     loading: "正在加载...",

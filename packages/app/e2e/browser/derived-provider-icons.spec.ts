@@ -10,8 +10,15 @@ import { expectProviderIcon, readIconPaths } from "../support/helpers/plugin-pro
 import { seedWorkspace } from "../support/helpers/seed-client";
 import { getServerId } from "../support/helpers/server-id";
 import { openProviderDetail, openSettingsHostSection } from "../support/helpers/settings";
+import { vendorCliDaemon } from "../support/helpers/vendor-cli";
 
-test.use({ viewport: { width: 1400, height: 950 } });
+// The picker lists no models of an agent nobody is signed in to.
+const vendor = vendorCliDaemon({ signedIn: true });
+test.use({
+  viewport: { width: 1400, height: 950 },
+  e2eDaemonConfig: vendor.config,
+  e2eDaemonEnvironment: vendor.environment,
+});
 
 async function readSurfaceSvgPaths(surface: Locator): Promise<string[]> {
   return surface
@@ -109,8 +116,9 @@ test("derived built-in and plugin providers inherit base icons across settings, 
           claudePaths,
         );
         await openModelPicker(page);
-        const claudeWorkRail = page.getByTestId("model-provider-claude-work");
-        const directWorkRail = page.getByTestId("model-provider-direct-work");
+        // The picker lists each agent once, and opens on the account in use.
+        const claudeWorkRail = page.getByTestId("model-provider-claude");
+        const directWorkRail = page.getByTestId("model-provider-direct-example");
         await expect(claudeWorkRail).toBeVisible({ timeout: 30_000 });
         await expect(directWorkRail).toBeVisible({ timeout: 30_000 });
         await expectProviderIcon(claudeWorkRail, claudePaths);

@@ -329,10 +329,8 @@ async function clickRemoveProviderAndAcceptWarning(
     void dialog.accept();
   });
   await choose();
-  if (!warning) {
-    throw new Error("Expected a provider removal confirmation dialog, but none was shown.");
-  }
-  return warning;
+  await expect.poll(() => warning, "a provider removal confirmation").toBeDefined();
+  return warning!;
 }
 
 /** Records whether the page ever says its provider isn't on the host, however briefly. */
@@ -1366,6 +1364,9 @@ test.describe("enabling and Remove, when the host is slow or says no", () => {
 });
 
 test.describe("reordering providers by dragging their rows", () => {
+  // Tall enough for every row: a drag goes from one that is in view to another.
+  test.use({ viewport: { width: 1280, height: 1400 } });
+
   let seeded: Awaited<ReturnType<typeof seedReorderableProviders>>;
 
   test.beforeEach(async () => {
@@ -1383,7 +1384,7 @@ test.describe("reordering providers by dragging their rows", () => {
     test.setTimeout(180_000);
     const gate = await installDaemonWebSocketGate(page);
     const writes = recordConfigWrites(gate);
-    await page.setViewportSize(PAGES_WINDOW);
+    await page.setViewportSize({ ...PAGES_WINDOW, height: 1400 });
     const workspace = await withWorkspace({ prefix: "provider-order-" });
     await gotoWorkspace(page, workspace.workspaceId);
     await clickNewChat(page);
@@ -1447,7 +1448,7 @@ test.describe("reordering providers by dragging their rows", () => {
   });
 
   test("keeps the open provider page and its selection through a drag", async ({ page }) => {
-    await page.setViewportSize(SPLIT_WINDOW);
+    await page.setViewportSize({ ...SPLIT_WINDOW, height: 1400 });
     await openProviders(page);
     const codex = { id: "codex", name: "Codex" };
     await providerListRow(page, codex.name).click();
@@ -2332,7 +2333,7 @@ test.describe("renaming a duplicate from the model picker", () => {
       await closeSheetByHeaderButton(page, "provider-settings-sheet");
     });
 
-    await selector.getByTestId(`model-provider-${PICKED_DUPLICATE.id}`).click();
+    await selector.getByTestId(`model-account-${PICKED_DUPLICATE.id}`).click();
     await selector.getByTestId(`selector-header-settings-${PICKED_DUPLICATE.id}`).click();
 
     await test.step("Escape closes only the rename sheet", async () => {
@@ -2368,10 +2369,9 @@ test.describe("renaming a duplicate from the model picker", () => {
     await expectComposerVisible(page);
     await page.setViewportSize(MOBILE_VIEWPORT);
     const modelPage = await openCompactModelPage(page);
-    await modelPage.getByTestId(`model-provider-${PICKED_DUPLICATE.id}`).click();
-    await page
-      .getByRole("button", { name: `Open ${PICKED_DUPLICATE.name} settings`, exact: true })
-      .click();
+    await modelPage.getByTestId("model-provider-claude").click();
+    await modelPage.getByTestId(`model-account-${PICKED_DUPLICATE.id}`).click();
+    await page.getByRole("button", { name: "Open Claude settings", exact: true }).click();
 
     await expectPencilTouchTarget(
       renamePencil(page, PICKED_DUPLICATE.name),

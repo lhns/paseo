@@ -48,7 +48,7 @@ OMP is built in and off by default. A second OMP profile extends `omp`. A fork t
 
 ## Multiple instances of one provider
 
-Each entry that extends a provider is an instance. In the app, choose **Duplicate** on a provider's page. Secret settings live in `$PASEO_HOME/paseo.db`, never in `config.json`.
+Each entry that extends a provider is an instance. In the app, choose **Duplicate** on a provider's page. The app shows an instance of a built-in agent as an **account** of it: the model picker lists the agent once, with its accounts above the models. An account is named by its `label` without the agent's name where that only repeats it: "Claude (Work)" reads "Work". Secret settings live in `$PASEO_HOME/paseo.db`, never in `config.json`.
 
 ## Adding a generic ACP provider
 

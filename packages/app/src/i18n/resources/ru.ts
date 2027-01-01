@@ -2225,6 +2225,7 @@ export const ru: TranslationResources = {
     },
   },
   providerSelection: {
+    defaultAccount: "По умолчанию",
     defaultModel: "По умолчанию",
     selectModel: "Выберите модель",
     loading: "Загрузка...",

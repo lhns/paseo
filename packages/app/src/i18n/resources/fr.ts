@@ -2229,6 +2229,7 @@ export const fr: TranslationResources = {
     },
   },
   providerSelection: {
+    defaultAccount: "Par défaut",
     defaultModel: "Par défaut",
     selectModel: "Sélectionner le modèle",
     loading: "Chargement…",

@@ -185,6 +185,7 @@ export function AgentSettingsDrawer({
   const pickerActions = useMemo<ModelPickerActions>(
     () => ({
       onSelect: handlePickModel,
+      onSwitch: onSelect,
       onApplyProfile: handleApplyProfile,
       onEditProfiles: onEditProfiles ? handleEditProfiles : undefined,
       onCreateProfile: onCreateProfile ? handleCreateProfile : undefined,
@@ -203,6 +204,7 @@ export function AgentSettingsDrawer({
       onEditProfile,
       onEditProfiles,
       onRetryProvider,
+      onSelect,
     ],
   );
 

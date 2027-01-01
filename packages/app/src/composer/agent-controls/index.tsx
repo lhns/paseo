@@ -19,6 +19,7 @@ import {
   buildProviderSelectorProviders,
   buildSelectableProviderSelectorProviders,
   buildSelectorProvider,
+  buildSelectedTriggerLabel,
   resolveSingleProviderSelectedModelLabel,
   type ProviderSelectorProvider,
 } from "@/provider-selection/provider-selection";
@@ -26,6 +27,7 @@ import {
   filterSelectableModels,
   resolveProviderSnapshotEntry,
 } from "@/provider-selection/model-catalog";
+import { entryAccountName } from "@/provider-selection/provider-accounts";
 import { useSessionStore } from "@/stores/session-store";
 import { useProvidersSnapshot } from "@/hooks/use-providers-snapshot";
 import { useDraftProviderOptions } from "@/hooks/use-draft-provider-options";
@@ -2041,6 +2043,14 @@ function CompactAgentControlsToolbar({
       triggerData.snapshotSelectedEntry,
     ],
   );
+  const triggerLabel = useMemo(() => {
+    const { effectiveProvider, isModelLoading, modelSelection, snapshotEntries } = triggerData;
+    if (isModelLoading || !modelSelection.activeModelId) return selectedModelLabel;
+    return buildSelectedTriggerLabel(
+      selectedModelLabel,
+      entryAccountName(snapshotEntries, effectiveProvider),
+    );
+  }, [selectedModelLabel, triggerData]);
   const thinkingLabel =
     triggerData.thinkingOptions.length > 0
       ? findOptionLabel(
@@ -2085,7 +2095,7 @@ function CompactAgentControlsToolbar({
         <CompactModelSheetShell
           targetKey={targetKey}
           selectedProvider={triggerData.effectiveProvider}
-          triggerLabel={selectedModelLabel}
+          triggerLabel={triggerLabel}
           selectedModelLabel={selectedModelLabel}
           thinkingLabel={thinkingLabel}
           effortKeys={effortKeys}

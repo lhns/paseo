@@ -8,6 +8,7 @@ import Layers from "lucide-react-native/icons/layers";
 import type { AgentProfilePickerRow } from "@/agent-profiles";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { IndependentScrollBoundary } from "@/components/ui/independent-scroll-boundary";
+import { ModelAccountBar } from "@/components/model-account-bar";
 import { focusedModelBrowserControlOwnsEnter } from "@/components/model-browser-focus";
 import {
   MODEL_PICKER_HEADING_HEIGHT,
@@ -56,6 +57,7 @@ import {
 import { SearchField } from "@/components/ui/search-field";
 import { isNative, isWeb } from "@/constants/platform";
 import { hasSoftwareKeyboard, type KeyboardInputEvent } from "@/keyboard";
+import { groupProviderAccounts, pickAccountModel } from "@/provider-selection/provider-accounts";
 import type { ProviderSelectorProvider } from "@/provider-selection/provider-selection";
 import { ICON_SIZE, type Theme } from "@/styles/theme";
 import { settingsStyles } from "@/styles/settings";
@@ -94,6 +96,11 @@ export interface MobileModelPage {
   setQuery: (query: string) => void;
   clearQuery: () => void;
   dispatch: (action: MobileModelPageAction) => void;
+  /** Shows an account's models; returns what that selects, if its agent is the one in use. */
+  chooseAccount: (
+    agentId: string,
+    accountId: string,
+  ) => { provider: string; modelId: string } | null;
   /** Starts over from the current selection: its provider open, no search. */
   reset: () => void;
 }
@@ -155,7 +162,7 @@ export function useMobileModelPage(input: {
   } = input;
   const pageInput = useMemo<MobileModelPageInput<AgentProfilePickerRow>>(
     () => ({
-      providers,
+      providers: groupProviderAccounts(providers),
       profiles,
       canCreateProfile,
       showProfilesSection,
@@ -181,6 +188,18 @@ export function useMobileModelPage(input: {
     setState(createMobileModelPageState(inputRef.current));
     setSearchKey((key) => key + 1);
   }, []);
+  const chooseAccount = useCallback(
+    (agentId: string, accountId: string) => {
+      dispatch({ kind: "showAccount", agentId, accountId });
+      const current = inputRef.current;
+      const accounts = current.providers.find((entry) => entry.id === agentId)?.accounts ?? [];
+      return pickAccountModel(accounts, accountId, {
+        provider: current.selectedProvider,
+        model: current.selectedModel,
+      });
+    },
+    [dispatch],
+  );
   const activeKey = useMemo(
     () => resolveMobileModelActiveKey(projection, state.activeKey, !hasSoftwareKeyboard),
     [projection, state.activeKey],
@@ -194,9 +213,20 @@ export function useMobileModelPage(input: {
       setQuery,
       clearQuery,
       dispatch,
+      chooseAccount,
       reset,
     }),
-    [activeKey, clearQuery, dispatch, projection, reset, searchKey, setQuery, state.query],
+    [
+      activeKey,
+      chooseAccount,
+      clearQuery,
+      dispatch,
+      projection,
+      reset,
+      searchKey,
+      setQuery,
+      state.query,
+    ],
   );
 }
 
@@ -264,7 +294,19 @@ export function MobileModelPageView({
   actions,
 }: MobileModelPageViewProps) {
   const { t } = useTranslation();
-  const { projection, dispatch } = page;
+  const { projection, dispatch, chooseAccount } = page;
+  const { onSwitch } = actions;
+  const handleChooseAccount = useCallback(
+    (agentId: string, accountId: string) => {
+      const picked = chooseAccount(agentId, accountId);
+      if (picked) onSwitch?.(picked.provider, picked.modelId);
+    },
+    [chooseAccount, onSwitch],
+  );
+  const accountBar =
+    projection.kind === "browse" && projection.accounts ? (
+      <ModelAccountBar accounts={projection.accounts} onChoose={handleChooseAccount} />
+    ) : null;
   const profiledLookup = useMemo(
     () => groupProfilesByProviderModel(profiles ?? NO_PROFILES),
     [profiles],
@@ -426,6 +468,7 @@ export function MobileModelPageView({
   if (!projection.showSectionHeaders) {
     return (
       <SheetListCard header={singleProviderHeader} testID="mobile-model-page">
+        {accountBar}
         {projection.body ? (
           <SectionBody
             body={projection.body}
@@ -455,6 +498,7 @@ export function MobileModelPageView({
             key={section.key}
             section={section}
             body={section.expanded ? projection.body : null}
+            accountBar={section.expanded ? accountBar : null}
             selectedIndex={section.expanded ? projection.selectedIndex : null}
             activeKey={section.expanded ? page.activeKey : null}
             serverId={serverId}
@@ -557,6 +601,7 @@ export function CollapsibleProfilesCard({
 function AccordionSectionCard({
   section,
   body,
+  accountBar,
   selectedIndex,
   activeKey,
   serverId,
@@ -564,6 +609,7 @@ function AccordionSectionCard({
   renderItem,
   onToggle,
 }: {
+  accountBar: ReactNode;
   section: MobileModelSection;
   body: MobileModelBody<AgentProfilePickerRow> | null;
   selectedIndex: number | null;
@@ -593,6 +639,7 @@ function AccordionSectionCard({
           onToggle={handleToggle}
         />
       )}
+      {accountBar}
       {section.expanded && body ? (
         <SectionBody
           body={body}
@@ -795,11 +842,11 @@ function ProviderSectionHeader({
       section.expanded && serverId ? (
         <CustomizeProviderButton
           serverId={serverId}
-          providerId={section.providerId}
+          providerId={section.editsProviderId ?? section.providerId}
           providerLabel={section.label}
         />
       ) : null,
-    [section.expanded, section.label, section.providerId, serverId],
+    [section.editsProviderId, section.expanded, section.label, section.providerId, serverId],
   );
   const status = useMemo(() => {
     if (section.expanded) return null;
