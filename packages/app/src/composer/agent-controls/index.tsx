@@ -1589,6 +1589,18 @@ function useAgentControlFullModel({
   const handleSelectProviderAndModel = useCallback(
     (nextProvider: string, modelId: string) => {
       if (!agentProvider) return;
+      // What is chosen inside a chat is also what the next new tab starts with.
+      if (modelId && (nextProvider === agentProvider || supportsProviderSwitching)) {
+        void updatePreferences((current) =>
+          mergeProviderPreferences({
+            preferences: current,
+            provider: nextProvider,
+            updates: { model: modelId },
+          }),
+        ).catch((error) => {
+          console.warn("[AgentControls] persist provider choice failed", error);
+        });
+      }
       if (nextProvider === agentProvider && !isStagedProviderSwitchInFlight(serverId, agentId)) {
         clearStagedProviderSwitch(serverId, agentId);
         const liveModelId = agent.runtimeModelId ?? agent.model ?? null;
@@ -1619,6 +1631,7 @@ function useAgentControlFullModel({
       serverId,
       snapshotEntries,
       supportsProviderSwitching,
+      updatePreferences,
     ],
   );
 
