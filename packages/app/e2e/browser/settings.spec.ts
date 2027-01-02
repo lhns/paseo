@@ -1707,7 +1707,10 @@ test.describe("Settings i18n", () => {
 
     test("shows the selected cadence in Korean and preserves the cron expression", async ({
       page,
+      withWorkspace,
     }) => {
+      // Without a project the form offers to add one instead of its fields.
+      await withWorkspace({ prefix: "settings-i18n-ko-" });
       await gotoAppShell(page);
       await page.getByTestId("sidebar-schedules").click();
       const create = page.getByTestId("schedules-empty-new");

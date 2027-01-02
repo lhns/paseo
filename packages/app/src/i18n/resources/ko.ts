@@ -4,6 +4,7 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ko: TranslationResources = {
   schedules: {
+    needsProject: "예약은 프로젝트에서 실행됩니다. 먼저 프로젝트를 추가하세요.",
     title: "예약 작업",
     active: "활성",
     ended: "종료됨",

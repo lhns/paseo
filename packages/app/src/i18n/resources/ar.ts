@@ -4,6 +4,7 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ar: TranslationResources = {
   schedules: {
+    needsProject: "تعمل الجدولة داخل مشروع. أضف مشروعًا أولاً.",
     title: "الجداول",
     active: "نشطة",
     ended: "منتهية",

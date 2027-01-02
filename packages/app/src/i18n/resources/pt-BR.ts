@@ -4,6 +4,7 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ptBR: TranslationResources = {
   schedules: {
+    needsProject: "Um agendamento é executado em um projeto. Adicione um primeiro.",
     title: "Agendamentos",
     active: "Ativos",
     ended: "Encerrados",

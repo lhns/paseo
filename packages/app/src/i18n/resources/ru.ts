@@ -4,6 +4,7 @@ import { pluginSettings } from "./plugin-settings";
 
 export const ru: TranslationResources = {
   schedules: {
+    needsProject: "Расписание выполняется в проекте. Сначала добавьте проект.",
     title: "Расписания",
     active: "Активные",
     ended: "Завершённые",
