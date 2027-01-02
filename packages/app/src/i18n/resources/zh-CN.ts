@@ -1584,11 +1584,6 @@ export const zhCN: TranslationResources = {
       schedules: "计划",
       projects: "项目",
     },
-    worktreeSetup: {
-      title: "设置 worktree 脚本",
-      description: "添加初始化命令，让新的 worktree 自动安装依赖并完成准备。",
-      openProjectSettings: "打开项目设置",
-    },
     project: {
       actions: {
         menu: "项目操作",
