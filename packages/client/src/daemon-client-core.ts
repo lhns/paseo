@@ -8501,6 +8501,81 @@ export class DaemonClientCore {
     });
   }
 
+  /** Accounts of the agents. This and what follows requires `features.providerAccounts`. */
+  async listProviderAccounts(options?: { refresh?: boolean }) {
+    return this.sendNamespacedCorrelatedSessionRequest<"provider.account.list.response">({
+      message: {
+        type: "provider.account.list.request",
+        ...(options?.refresh ? { refresh: true } : {}),
+      },
+      timeout: 60_000,
+    });
+  }
+
+  async addProviderKeyAccount(input: {
+    agent: string;
+    label: string;
+    key: string;
+    baseUrl?: string;
+  }) {
+    return this.sendNamespacedCorrelatedSessionRequest<"provider.account.add_key.response">({
+      message: { type: "provider.account.add_key.request", ...input },
+      timeout: 60_000,
+    });
+  }
+
+  async updateProviderAccount(input: {
+    accountId: string;
+    label?: string;
+    key?: string;
+    baseUrl?: string | null;
+  }) {
+    return this.sendNamespacedCorrelatedSessionRequest<"provider.account.update.response">({
+      message: { type: "provider.account.update.request", ...input },
+      timeout: 60_000,
+    });
+  }
+
+  async deleteProviderAccount(accountId: string) {
+    return this.sendNamespacedCorrelatedSessionRequest<"provider.account.delete.response">({
+      message: { type: "provider.account.delete.request", accountId },
+      timeout: 60_000,
+    });
+  }
+
+  /** Signs in to `accountId`, or to a new account named `label`. Follow it by its id. */
+  async startProviderSignIn(input: { agent: string; accountId?: string; label?: string }) {
+    return this.sendNamespacedCorrelatedSessionRequest<"provider.account.sign_in.start.response">({
+      message: { type: "provider.account.sign_in.start.request", ...input },
+      timeout: 60_000,
+    });
+  }
+
+  async getProviderSignIn(signInId: string) {
+    return this.sendNamespacedCorrelatedSessionRequest<"provider.account.sign_in.get_state.response">(
+      {
+        message: { type: "provider.account.sign_in.get_state.request", signInId },
+        timeout: 20_000,
+      },
+    );
+  }
+
+  async submitProviderSignInCode(signInId: string, code: string) {
+    return this.sendNamespacedCorrelatedSessionRequest<"provider.account.sign_in.submit_code.response">(
+      {
+        message: { type: "provider.account.sign_in.submit_code.request", signInId, code },
+        timeout: 20_000,
+      },
+    );
+  }
+
+  async cancelProviderSignIn(signInId: string) {
+    return this.sendNamespacedCorrelatedSessionRequest<"provider.account.sign_in.cancel.response">({
+      message: { type: "provider.account.sign_in.cancel.request", signInId },
+      timeout: 20_000,
+    });
+  }
+
   /** Install and update links plus installed state. Requires `features.providerInstallation`. */
   async inspectProviderInstallation(
     provider: AgentProvider,

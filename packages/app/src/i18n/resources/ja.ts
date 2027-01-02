@@ -1,4 +1,5 @@
 import { en, type TranslationResources } from "./en";
+import { accounts } from "./accounts";
 import { mcpServer } from "./mcp-server";
 import { pluginSettings } from "./plugin-settings";
 
@@ -4487,4 +4488,5 @@ export const ja: TranslationResources = {
     retry: "再試行",
   },
   mcpServer: mcpServer.ja,
+  providerAccounts: accounts.ja,
 } as const;

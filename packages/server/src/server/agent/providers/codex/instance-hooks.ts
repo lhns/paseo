@@ -158,8 +158,9 @@ export function createCodexInstanceHooks(
     signInCommand(context) {
       if (context.settings.credentialSource !== "cli_login") return undefined;
       const home = codexInstanceHome(context).forLaunch(context.id);
-      if (!home) return ["codex", "login"];
-      return [`CODEX_HOME=${home.path}`, "codex", "login"];
+      // An entry's own env can name a folder too, and the command has to sign in to that one.
+      const folder = home?.path ?? context.env.CODEX_HOME;
+      return [...(folder ? [`CODEX_HOME=${folder}`] : []), "codex", "login"];
     },
   };
 }

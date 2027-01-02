@@ -177,7 +177,13 @@ export function createClaudeInstanceHooks(
     signInCommand(context) {
       if (context.settings.credentialSource !== "cli_login") return undefined;
       const directories = resolveDirectories(context);
-      if (!directories) return ["claude", "auth", "login"];
+      if (!directories) {
+        // An entry's own env can name a folder too, and the command has to sign in to that one.
+        const own = ["CLAUDE_CONFIG_DIR", "CLAUDE_SECURESTORAGE_CONFIG_DIR"].flatMap((name) =>
+          context.env[name] ? [`${name}=${context.env[name]}`] : [],
+        );
+        return [...own, "claude", "auth", "login"];
+      }
       // The terminal it is pasted into may export either variable, so the command sets both.
       return [
         `CLAUDE_CONFIG_DIR=${directories.home.path}`,

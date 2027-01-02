@@ -1,3 +1,4 @@
+import { ACCESS_PERMISSION_PRESETS } from "@getpaseo/protocol/messages";
 import { describe, expect, test } from "vitest";
 import {
   SessionInboundMessageSchema,
@@ -37,6 +38,21 @@ function outboundMessage(type: SessionOutboundMessage["type"]): SessionOutboundM
 }
 
 describe("SessionAuthorization", () => {
+  test("only a client that may change the config signs in, adds or changes accounts", () => {
+    const collaborator = new SessionAuthorization(ACCESS_PERMISSION_PRESETS.collaborator);
+    const manager = new SessionAuthorization(["daemon.manage"]);
+    const operations = inboundOperationTypes().filter(
+      (type) => type.startsWith("provider.account.") && type !== "provider.account.list.request",
+    );
+    expect(operations).toHaveLength(7);
+    // The ways around them.
+    operations.push("set_daemon_config_request", "provider.instance.secrets.set.request");
+    for (const type of operations) {
+      expect(collaborator.allowsInbound(inboundMessage(type))).toBe(false);
+      expect(manager.allowsInbound(inboundMessage(type))).toBe(true);
+    }
+  });
+
   test("owner authority covers every session operation", () => {
     const authorization = new SessionAuthorization(OWNER_PERMISSIONS);
 

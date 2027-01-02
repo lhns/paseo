@@ -114,6 +114,7 @@ import {
   usePluginExecutionBypassDisableUnsaved,
 } from "@/plugins/execution-approval";
 import { HostVoicePage } from "@/screens/settings/voice/voice-page";
+import { AccountsPage } from "@/provider-accounts";
 import ProjectsScreen from "@/screens/projects-screen";
 import ProjectSettingsScreen from "@/screens/project-settings-screen";
 import { ProviderDetailPage, ProvidersListAndItem, useAddProvider } from "@/provider-settings";
@@ -165,6 +166,8 @@ function renderDaemonPage(view: Extract<SettingsView, { kind: "host" }>): ReactN
     case "connection":
       // Needs the screen's own handlers; SettingsScreen draws it.
       return null;
+    case "accounts":
+      return <AccountsPage serverId={view.serverId} />;
     case "providers":
     case "projects":
     case "agent-profiles":

@@ -7,6 +7,7 @@ import {
   type PersistedConfig,
 } from "./persisted-config.js";
 import { ProviderOverrideSchema, ProviderOverridesSchema } from "./agent/provider-launch-config.js";
+import { withoutProviderSecrets } from "./agent/provider-accounts/wire-secrets.js";
 import {
   convertLegacyClaudeUltracode,
   convertLegacyOptions,
@@ -289,10 +290,18 @@ function foldConfigProfiles<T extends { agentProfiles?: AgentProfile[] }>(input:
   };
 }
 
-/** The config API boundary: the unchanged app reads profile options from `featureValues`. */
+/**
+ * The config API boundary: the unchanged app reads profile options from `featureValues`, and no
+ * client gets the keys of providers.
+ */
 export function toWireDaemonConfig(config: MutableDaemonConfig): MutableDaemonConfig {
-  if (!config.agentProfiles) return config;
-  return { ...config, agentProfiles: config.agentProfiles.map(withLegacyProfileFeatureValues) };
+  return {
+    ...config,
+    providers: withoutProviderSecrets(config.providers),
+    ...(config.agentProfiles
+      ? { agentProfiles: config.agentProfiles.map(withLegacyProfileFeatureValues) }
+      : {}),
+  };
 }
 
 function getValueAtPath(config: MutableDaemonConfig, path: string): unknown {

@@ -1,4 +1,5 @@
 import { en, type TranslationResources } from "./en";
+import { accounts } from "./accounts";
 import { mcpServer } from "./mcp-server";
 import { pluginSettings } from "./plugin-settings";
 
@@ -4513,4 +4514,5 @@ export const es: TranslationResources = {
     retry: "Reintentar",
   },
   mcpServer: mcpServer.es,
+  providerAccounts: accounts.es,
 };

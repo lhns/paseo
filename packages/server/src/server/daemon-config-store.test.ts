@@ -8,6 +8,8 @@ import {
   applyMutableProviderConfigToOverrides,
   toWireDaemonConfig,
 } from "./daemon-config-store.js";
+import { STORED_SECRET } from "@getpaseo/protocol/provider-accounts";
+import { withStoredProviderSecrets } from "./agent/provider-accounts/wire-secrets.js";
 import { loadConfig } from "./config.js";
 import { loadPersistedConfig } from "./persisted-config.js";
 import { mergeSpeechSettingsPatch, readSpeechSettings } from "./speech/speech-settings.js";
@@ -683,6 +685,58 @@ describe("DaemonConfigStore", () => {
 
       expect(store.get().agentProfiles?.[0]?.options).toEqual({ fast_mode: "false" });
     });
+  });
+
+  test("clients get no secret of a provider's environment, and writing it back keeps it", async () => {
+    const paseoHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-config-store-"));
+    tempDirs.push(paseoHome);
+    const env = {
+      ANTHROPIC_API_KEY: "secret",
+      OPENAI_API_KEY: "secret",
+      AUTH_BROKER_TOKEN: "secret",
+      SERVER_PASSWORD: "secret",
+      ANTHROPIC_CUSTOM_HEADERS: "secret",
+      ANTHROPIC_AUTH_TOKEN: "",
+      ANTHROPIC_BASE_URL: "https://example.com",
+      CODEX_HOME: "/work",
+      MAX_OUTPUT_TOKENS: "9",
+    };
+    const store = new DaemonConfigStore(
+      paseoHome,
+      reloadableConfig({ agents: { providers: { work: { extends: "claude", label: "W", env } } } }),
+    );
+
+    const wire = toWireDaemonConfig(store.get());
+    expect(wire.providers.work).toEqual({
+      extends: "claude",
+      label: "W",
+      env: {
+        ANTHROPIC_API_KEY: STORED_SECRET,
+        OPENAI_API_KEY: STORED_SECRET,
+        AUTH_BROKER_TOKEN: STORED_SECRET,
+        SERVER_PASSWORD: STORED_SECRET,
+        ANTHROPIC_CUSTOM_HEADERS: STORED_SECRET,
+        ANTHROPIC_AUTH_TOKEN: "",
+        ANTHROPIC_BASE_URL: "https://example.com",
+        CODEX_HOME: "/work",
+        MAX_OUTPUT_TOKENS: "9",
+      },
+    });
+    const write = (next: Record<string, string>) =>
+      store.patch((current) =>
+        withStoredProviderSecrets({ providers: { work: { env: next } } }, current),
+      );
+    const shown = wire.providers.work!.env as Record<string, string>;
+    await write({ ...shown, MAX_OUTPUT_TOKENS: "10" });
+    expect(store.get().providers.work!.env).toEqual({ ...env, MAX_OUTPUT_TOKENS: "10" });
+
+    // One left out is removed, and one typed anew replaced, as with any other variable.
+    await write({ ANTHROPIC_API_KEY: "new", OPENAI_API_KEY: STORED_SECRET });
+    expect(store.get().providers.work!.env).toEqual({
+      ANTHROPIC_API_KEY: "new",
+      OPENAI_API_KEY: "secret",
+    });
+    await expect(write({ RENAMED_KEY: STORED_SECRET })).rejects.toThrow("RENAMED_KEY");
   });
 
   test("patch replaces the whole agent profile list rather than merging entries", async () => {

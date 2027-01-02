@@ -1,3 +1,5 @@
+import { STORED_SECRET } from "@getpaseo/protocol/provider-accounts";
+
 export type ProviderCommandId = "resume";
 
 /**
@@ -58,7 +60,10 @@ function readEnv(value: unknown): Record<string, string> {
   return Object.fromEntries(
     Object.entries(value).filter(
       (entry): entry is [string, string] =>
-        ENV_NAME_PATTERN.test(entry[0]) && typeof entry[1] === "string",
+        ENV_NAME_PATTERN.test(entry[0]) &&
+        typeof entry[1] === "string" &&
+        // A key that the host keeps to itself.
+        entry[1] !== STORED_SECRET,
     ),
   );
 }

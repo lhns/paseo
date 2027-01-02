@@ -18,6 +18,7 @@ import Settings from "lucide-react-native/icons/settings";
 import Smartphone from "lucide-react-native/icons/smartphone";
 import Sparkles from "lucide-react-native/icons/sparkles";
 import SquareTerminal from "lucide-react-native/icons/square-terminal";
+import UserRound from "lucide-react-native/icons/user-round";
 import { lucideIcon } from "@/components/ui/icon";
 import { useHardwareKeyboardPresent } from "@/keyboard";
 import { isAppPageAvailable } from "@/navigation/settings-presentation/settings-place";
@@ -40,6 +41,7 @@ export const APP_PAGE_LABEL_KEYS: Record<SettingsSectionSlug, string> = {
 export const HOST_PAGE_LABEL_KEYS: Record<HostSectionSlug, string> = {
   connection: "settings.hostSections.connection",
   providers: "settings.hostSections.providers",
+  accounts: "providerAccounts.title",
   "agent-profiles": "settings.hostSections.agentProfiles",
   tools: "settings.hostSections.tools",
   projects: "settings.projects",
@@ -82,6 +84,7 @@ export const PLUGINS_SHORTCUT = {
 /** The pages the host itself answers for. */
 const DAEMON_PAGES: readonly NavPage<HostSectionSlug>[] = [
   { id: "providers", icon: Boxes },
+  { id: "accounts", icon: UserRound },
   { id: "agent-profiles", icon: Layers },
   { id: "tools", icon: Sparkles },
   { id: "projects", icon: FolderOpen },
@@ -106,5 +109,9 @@ export function useAppPages(): readonly NavPage<SettingsSectionSlug>[] {
 
 export function useDaemonPages(serverId: string): readonly NavPage<HostSectionSlug>[] {
   const supportsMcpServer = useHostFeature(serverId, "mcpServer");
-  return DAEMON_PAGES.filter(({ id }) => id !== "mcp-server" || supportsMcpServer);
+  const supportsAccounts = useHostFeature(serverId, "providerAccounts");
+  return DAEMON_PAGES.filter(
+    ({ id }) =>
+      (id !== "mcp-server" || supportsMcpServer) && (id !== "accounts" || supportsAccounts),
+  );
 }

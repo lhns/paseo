@@ -187,6 +187,9 @@ import {
 import { AgentManager, AgentRunCancellationError } from "./agent/agent-manager.js";
 import { buildTimelinePromptIndex } from "./agent/timeline-prompt-index.js";
 import { ProviderSnapshotManager } from "./agent/provider-snapshot-manager.js";
+import type { ProviderAccounts } from "./agent/provider-accounts/index.js";
+import { withStoredProviderSecrets } from "./agent/provider-accounts/wire-secrets.js";
+import { ProviderAccountsSession } from "./session/provider/provider-accounts-session.js";
 import type {
   AgentManagerEvent,
   AgentTimelineCursor,
@@ -771,6 +774,7 @@ export interface SessionOptions {
   sttLanguage?: string;
   tts: Resolvable<TextToSpeechProvider | null>;
   speechModels?: SpeechModelsSessionOptions["runtime"];
+  providerAccounts?: ProviderAccounts;
   terminalManager: TerminalManager | null;
   providerSnapshotManager: ProviderSnapshotManager;
   hubExecutionAgents?: HubExecutionAgents;
@@ -1115,6 +1119,7 @@ export class Session {
   private readonly authenticationSession: AuthenticationSession;
   private readonly usageSession: UsageSession;
   private readonly speechModelsSession: SpeechModelsSession;
+  private readonly providerAccountsSession: ProviderAccountsSession;
   private readonly workspaceFilesSession: WorkspaceFilesSession;
   private readonly agentConfigSession: AgentConfigSession;
   private readonly projectConfigSession: ProjectConfigSession;
@@ -1545,6 +1550,11 @@ export class Session {
       isEnabled: () => daemonConfigStore.get().usage?.enabled !== false,
       emit: (msg) => this.emit(msg),
       runtime: pluginRuntime,
+      logger: this.sessionLogger,
+    });
+    this.providerAccountsSession = new ProviderAccountsSession({
+      emit: (msg) => this.emit(msg),
+      accounts: options.providerAccounts,
       logger: this.sessionLogger,
     });
     this.speechModelsSession = new SpeechModelsSession({
@@ -3645,7 +3655,8 @@ export class Session {
     return (
       this.dispatchTerminalMessage(msg) ??
       this.dispatchScheduleMessage(msg) ??
-      this.speechModelsSession.dispatch(msg)
+      this.speechModelsSession.dispatch(msg) ??
+      this.providerAccountsSession.dispatch(msg)
     );
   }
 
@@ -4316,7 +4327,7 @@ export class Session {
         return this.daemonConfigStore
           .patch((current) => {
             assertNoExternalRequiredPluginMutation(current.plugins, msg.config.plugins);
-            return msg.config;
+            return withStoredProviderSecrets(msg.config, current);
           })
           .then((config) => {
             return this.emit({

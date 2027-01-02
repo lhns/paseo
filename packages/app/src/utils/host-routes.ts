@@ -519,6 +519,7 @@ export function normalizeSettingsSectionSlug(value: string): SettingsSectionSlug
 export const HOST_SECTION_SLUGS = [
   "connection",
   "providers",
+  "accounts",
   "agent-profiles",
   "tools",
   "projects",

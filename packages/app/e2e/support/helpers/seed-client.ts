@@ -35,6 +35,7 @@ export interface SeedDaemonClient {
   patchDaemonConfig(
     config: import("@getpaseo/protocol/messages").MutableDaemonConfigPatch,
   ): Promise<{ config: import("@getpaseo/protocol/messages").MutableDaemonConfig }>;
+  deleteProviderAccount: import("@getpaseo/client/internal/daemon-client").DaemonClient["deleteProviderAccount"];
   getDaemonConfig(): Promise<{ config: import("@getpaseo/protocol/messages").MutableDaemonConfig }>;
   installDirectoryPlugin(
     directoryPath: string,

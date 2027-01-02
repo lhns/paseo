@@ -1,5 +1,24 @@
 import { AgentMessageSchema } from "./agent-message.js";
 import {
+  ProviderAccountListRequestSchema,
+  ProviderAccountListResponseSchema,
+  ProviderAccountAddKeyRequestSchema,
+  ProviderAccountAddKeyResponseSchema,
+  ProviderAccountUpdateRequestSchema,
+  ProviderAccountUpdateResponseSchema,
+  ProviderAccountDeleteRequestSchema,
+  ProviderAccountDeleteResponseSchema,
+  ProviderAccountSignInStartRequestSchema,
+  ProviderAccountSignInStartResponseSchema,
+  ProviderAccountSignInGetStateRequestSchema,
+  ProviderAccountSignInGetStateResponseSchema,
+  ProviderAccountSignInSubmitCodeRequestSchema,
+  ProviderAccountSignInSubmitCodeResponseSchema,
+  ProviderAccountSignInCancelRequestSchema,
+  ProviderAccountSignInCancelResponseSchema,
+} from "./provider-accounts.js";
+export * from "./provider-accounts.js";
+import {
   AgentQueueCollection,
   ArchivedAgentHead,
   ArchivedWorkspaceHead,
@@ -4463,6 +4482,14 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   ProviderInstallationUpdateRequestMessageSchema,
   ProviderInstallationUpdateSubscribeRequestMessageSchema,
   ProviderInstanceSecretsSetRequestMessageSchema,
+  ProviderAccountListRequestSchema,
+  ProviderAccountAddKeyRequestSchema,
+  ProviderAccountUpdateRequestSchema,
+  ProviderAccountDeleteRequestSchema,
+  ProviderAccountSignInStartRequestSchema,
+  ProviderAccountSignInGetStateRequestSchema,
+  ProviderAccountSignInSubmitCodeRequestSchema,
+  ProviderAccountSignInCancelRequestSchema,
   ProviderUsageListRequestMessageSchema,
   UsageListReportsRequestMessageSchema,
   ResumeAgentRequestMessageSchema,
@@ -4833,6 +4860,8 @@ export const ServerInfoStatusPayloadSchema = z
         // COMPAT(providerOrder): added in v0.23.0, remove gate after 2027-06-25.
         // The host lists providers by their `order`. Older hosts ignore it.
         providerOrder: z.boolean().optional(),
+        // COMPAT(providerAccounts): added after v0.22.2, remove gate after 2027-06-28.
+        providerAccounts: z.boolean().optional(),
         // COMPAT(providersSnapshotCwd): added in v0.3.2, remove gate after 2027-02-10.
         providersSnapshotCwd: z.boolean().optional(),
         // COMPAT(directorySync): added in v0.3.x, remove gate after 2027-02-12.
@@ -9309,6 +9338,14 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   ProviderInstanceSecretsSetResponseMessageSchema,
   ProviderInstallationUpdateProgressMessageSchema,
   ProviderInstallationUpdateClearedMessageSchema,
+  ProviderAccountListResponseSchema,
+  ProviderAccountAddKeyResponseSchema,
+  ProviderAccountUpdateResponseSchema,
+  ProviderAccountDeleteResponseSchema,
+  ProviderAccountSignInStartResponseSchema,
+  ProviderAccountSignInGetStateResponseSchema,
+  ProviderAccountSignInSubmitCodeResponseSchema,
+  ProviderAccountSignInCancelResponseSchema,
   ProviderUsageListResponseMessageSchema,
   UsageListReportsUpdateMessageSchema,
   UsageListReportsResponseMessageSchema,

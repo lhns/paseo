@@ -1,4 +1,5 @@
 import { type TranslationResources } from "./en";
+import { accounts } from "./accounts";
 import { mcpServer } from "./mcp-server";
 import { pluginSettings } from "./plugin-settings";
 
@@ -4452,4 +4453,5 @@ export const zhCN: TranslationResources = {
     retry: "重试",
   },
   mcpServer: mcpServer["zh-CN"],
+  providerAccounts: accounts["zh-CN"],
 };
