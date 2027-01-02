@@ -19,6 +19,7 @@ let accounts: ProviderAccounts;
 let extraEnv: Record<string, string>;
 let publish: AgentSubscriber;
 let running: string[];
+let secrets: unknown[];
 let closed: string[];
 
 const read = (...parts: string[]) => fs.readFile(path.join(...parts), "utf8");
@@ -36,6 +37,10 @@ function open(times = { lifetimeMs: 20_000, checkingMs: 10_000 }): ProviderAccou
     configStore: store,
     providers: {
       refreshSettingsSnapshot: async () => undefined,
+      setInstanceSecrets: async (...args) => {
+        secrets.push(args);
+        return {};
+      },
       async resolveUsageLaunch(id: string) {
         const agent = (entries()[id]?.extends as string | undefined) ?? id;
         return {
@@ -92,6 +97,7 @@ beforeEach(async () => {
   paseoHome = path.join(root, "paseo");
   extraEnv = {};
   running = [];
+  secrets = [];
   closed = [];
   await fs.mkdir(path.join(home, ".claude"), { recursive: true });
   await fs.mkdir(path.join(home, ".codex"), { recursive: true });
@@ -304,6 +310,55 @@ test("deletes an account with its login, and never the agent's own", async () =>
   await expect(accounts.delete("constructor")).rejects.toMatchObject({ code: "not_found" });
   expect(await read(home, ".claude", ".credentials.json")).toBe("own login");
   expect(await read(home, ".claude", ".claude.json")).toBe("own name");
+});
+
+test("an account removed in Providers or from the file takes its login along", async () => {
+  const id = await addClaude("Work");
+  const directory = path.join(paseoHome, "accounts", id);
+  running = [id];
+  await store.patch({ providers: { [id]: { env: {} } } });
+  expect(await exists(directory)).toBe(true);
+  await store.patch({ removeProviders: [id] });
+  await expect.poll(() => exists(directory), { timeout: 15_000 }).toBe(false);
+  expect(closed).toEqual([`agent-${id}`]);
+  expect(await read(root, "logged-out")).toBe(directory);
+});
+
+test("a replaced key keeps the variables a user added", async () => {
+  const id = await accounts.addKey({ agent: "claude", label: "Key", key: "sk-1" });
+  await store.patch({ providers: { [id]: { env: { ...env(id), API_TIMEOUT_MS: "9" } } } });
+  await accounts.update({ accountId: id, key: "sk-2" });
+  expect(env(id)).toMatchObject({ ANTHROPIC_API_KEY: "sk-2", API_TIMEOUT_MS: "9" });
+});
+
+test("a provider duplicated in Providers is an account as its settings say", async () => {
+  await store.patch({
+    providers: {
+      keyed: {
+        extends: "claude",
+        label: "Keyed",
+        instanceSettings: { credentialSource: "api_key", baseUrl: "https://old.example.com" },
+      },
+      apart: {
+        extends: "codex",
+        label: "Apart",
+        instanceSettings: { codexHome: { mode: "managed" } },
+      },
+      same: { extends: "codex", label: "Same", instanceSettings: {} },
+    },
+  });
+  const { accounts: listed } = await accounts.list();
+  expect(listed.slice(2).map(({ id, kind, baseUrl }) => [id, kind, baseUrl])).toEqual([
+    ["keyed", "api_key", "https://old.example.com"],
+    ["apart", "subscription", undefined],
+    ["same", "shared", undefined],
+  ]);
+
+  // Its key is where Paseo keeps it, not in the config.
+  await accounts.update({ accountId: "keyed", key: "sk-9", baseUrl: null });
+  expect(secrets).toEqual([["keyed", { apiKey: "sk-9" }]]);
+  expect(entries().keyed!.instanceSettings).toEqual({ credentialSource: "api_key" });
+  expect(await read(paseoHome, "config.json")).not.toContain("sk-9");
 });
 
 test("an entry written by hand loses only its entry", async () => {

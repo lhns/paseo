@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n/i18next";
 import { useProviderIcon } from "@/components/provider-icons";
 import { AGENT_PROVIDER_DEFINITIONS } from "@getpaseo/protocol/provider-manifest";
-import { providerSnapshotAgents } from "@/data/provider-icons";
+import { providerSnapshotIcons } from "@/data/provider-icons";
 import type { PanelDescriptor } from "@/panels/panel-registry";
 import { resolveAgentLabel } from "@/panels/tab-labels";
 import { useSessionStore, selectAgentTurnPresentation, type Agent } from "@/stores/session-store";
@@ -12,6 +12,14 @@ import { countedBackgroundWork } from "@getpaseo/protocol/agent-state-bucket";
 import { deriveSidebarStateBucket } from "@/utils/sidebar-agent-state";
 
 export { resolveAgentLabel };
+
+/** The agent that an entry of the host is an account of; undefined for an agent's own entry. */
+export function useAccountOf(serverId: string, provider: string): string | undefined {
+  return useStore(providerSnapshotIcons, (state) => {
+    const icon = state.get(serverId)?.get(provider);
+    return typeof icon === "object" ? icon.extends : undefined;
+  });
+}
 
 export function formatProviderLabel(provider: Agent["provider"], accountOf?: string): string {
   if (!provider) {
@@ -56,9 +64,7 @@ export function useAgentDescriptor(
     }),
   );
   const icon = useProviderIcon(descriptorState.provider, context.serverId);
-  const accountOf = useStore(providerSnapshotAgents, (state) =>
-    state.get(context.serverId)?.get(descriptorState.provider),
-  );
+  const accountOf = useAccountOf(context.serverId, descriptorState.provider);
   return buildAgentDescriptor({ ...descriptorState, accountOf, icon });
 }
 

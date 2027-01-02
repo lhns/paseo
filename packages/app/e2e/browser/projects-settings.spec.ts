@@ -14,7 +14,7 @@ import {
   editWorktreeSetup,
   expectEmptyScriptList,
   expectProjectHostContextHidden,
-  expectNoEditableTarget,
+  expectProjectSettingsOffline,
   expectNoProjectSettingsError,
   expectNoUncommittedSetupWarning,
   expectProjectEditFailed,
@@ -44,9 +44,15 @@ import {
   saveProjectEdits,
   unblockPaseoConfigWrites,
 } from "../support/helpers/project-settings";
+import { expectPencilTouchTarget } from "../support/helpers/title-pencil";
 import { gotoAppShell } from "../support/helpers/app";
 import { openProjectContextMenu } from "../support/helpers/sidebar";
-import { openCompactSettings } from "../support/helpers/settings";
+import {
+  expectCompactHostPages,
+  openCompactSettings,
+  openCompactSettingsHost,
+  openSettingsHostSection,
+} from "../support/helpers/settings";
 import { addProjectFlowInput, openAddProjectFlow } from "../support/helpers/add-project-flow";
 import { createTempGitRepo } from "../support/helpers/workspace";
 import {
@@ -55,7 +61,6 @@ import {
   buildSettingsRoute,
 } from "@/utils/host-routes";
 import { getServerId } from "../support/helpers/server-id";
-import { onceConfirm } from "../support/helpers/confirm-dialog";
 
 const updatedSetup = ["npm install", "npm run build"];
 
@@ -330,16 +335,14 @@ test.describe("Projects settings", () => {
 test.describe("Projects settings — compact navigation", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("project Back returns through Projects and Settings without reopening the project", async ({
+  test("project Back returns through Projects, the host and Settings without reopening the project", async ({
     page,
     editableProject,
   }) => {
     await gotoAppShell(page);
     await openCompactSettings(page, buildNewWorkspaceRoute({ serverId: getServerId() }));
-    await page
-      .getByTestId("settings-sidebar")
-      .getByRole("button", { name: "Projects", exact: true })
-      .click();
+    await openCompactSettingsHost(page, getServerId());
+    await openSettingsHostSection(page, getServerId(), "projects");
     await expect(page).toHaveURL(buildProjectsSettingsRoute(getServerId()));
 
     await openProjectSettings(page, editableProject.name);
@@ -347,9 +350,16 @@ test.describe("Projects settings — compact navigation", () => {
     await expect(page.getByRole("button", { name: "Back to projects", exact: true })).toHaveCount(
       0,
     );
+    await expectPencilTouchTarget(
+      page.getByRole("button", { name: "Edit project", exact: true }),
+      page.getByRole("main").getByText(editableProject.name, { exact: true }),
+    );
 
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(page).toHaveURL(buildProjectsSettingsRoute(getServerId()));
+
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expectCompactHostPages(page, getServerId());
 
     await page.getByRole("button", { name: "Back", exact: true }).click();
     await expect(page).toHaveURL(buildSettingsRoute());
@@ -362,10 +372,8 @@ test.describe("Projects settings — compact navigation", () => {
   }) => {
     await gotoAppShell(page);
     await openCompactSettings(page, buildNewWorkspaceRoute({ serverId: getServerId() }));
-    await page
-      .getByTestId("settings-sidebar")
-      .getByRole("button", { name: "Projects", exact: true })
-      .click();
+    await openCompactSettingsHost(page, getServerId());
+    await openSettingsHostSection(page, getServerId(), "projects");
     await expect(page).toHaveURL(buildProjectsSettingsRoute(getServerId()));
 
     await openProjectSettings(page, editableProject.name);
@@ -373,7 +381,7 @@ test.describe("Projects settings — compact navigation", () => {
     await removeButton.scrollIntoViewIfNeeded();
     await expect(removeButton).toBeVisible();
 
-    onceConfirm(page, (dialog) => dialog.accept());
+    page.once("dialog", (dialog) => dialog.accept());
     await removeButton.click();
 
     await expect(page).toHaveURL(buildProjectsSettingsRoute(getServerId()));
@@ -472,7 +480,7 @@ test.describe("Projects settings — error UX", () => {
     await expectProjectSettingsFormVisible(page);
   });
 
-  test("project settings shows no-target state when daemon connection drops", async ({
+  test("project settings keeps loaded config visible with offline alert when daemon connection drops", async ({
     page,
     editableProject,
   }) => {
@@ -480,11 +488,12 @@ test.describe("Projects settings — error UX", () => {
 
     await openProjects(page);
     await openProjectSettings(page, editableProject.name);
+    await expectProjectSettingsFormVisible(page);
 
     // Closing with code 1001 (Going Away) transitions DaemonClient to "error" state.
-    // The NoEditableTarget UI renders via isHostGone check regardless of state.
+    // Cached project settings stay visible with an offline alert and disabled host actions.
     await gate.drop();
 
-    await expectNoEditableTarget(page);
+    await expectProjectSettingsOffline(page);
   });
 });

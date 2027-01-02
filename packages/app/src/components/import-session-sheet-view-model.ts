@@ -64,6 +64,33 @@ export function resolveProvidersToFetch(
   return snapshotEntries.filter((entry) => entry.enabled !== false).map((entry) => entry.provider);
 }
 
+// What a chat moved to another account or agent starts with there: not something anyone typed.
+const HANDOFF = "<chat-history-summary>";
+
+/** The row without that text; null where there is nothing else to show of it. */
+function withoutHandoff(
+  entry: FetchRecentProviderSessionEntry,
+): FetchRecentProviderSessionEntry | null {
+  const said = (text: string | null) => (text?.trimStart().startsWith(HANDOFF) ? null : text);
+  const title = said(entry.title);
+  const first = said(entry.firstPromptPreview);
+  const last = said(entry.lastPromptPreview);
+  if (
+    title === entry.title &&
+    first === entry.firstPromptPreview &&
+    last === entry.lastPromptPreview
+  ) {
+    return entry;
+  }
+  if (!title && !first && !last) return null;
+  return {
+    ...entry,
+    title: title || first || last,
+    firstPromptPreview: first,
+    lastPromptPreview: last,
+  };
+}
+
 export function buildProviderLabelMap(
   snapshotEntries: ReadonlyArray<{ provider: string; label?: string }> | undefined,
 ): Map<string, string> {
@@ -88,7 +115,8 @@ export function aggregateSessionEntries(
       const key = `${entry.providerId}:${entry.providerHandleId}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      collected.push(entry);
+      const shown = withoutHandoff(entry);
+      if (shown) collected.push(shown);
     }
   }
   collected.sort(

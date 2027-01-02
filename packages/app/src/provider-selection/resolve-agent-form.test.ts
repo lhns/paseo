@@ -1547,6 +1547,33 @@ it("preserves saved thinking when a legacy default-model fork resolves", () => {
   expect(resolved.thinkingOptionId).toBe("low");
 });
 
+it("leaves a form that has never been open untouched", () => {
+  // Every existing agent's chat mounts a hidden draft form. A new state object here
+  // re-renders that whole chat on mount.
+  const initial: AgentFormReducerState = {
+    form: { provider: null, modeId: "", model: "", thinkingOptionId: "", systemPrompt: "" },
+    userModified: INITIAL_USER_MODIFIED,
+    resolution: PENDING_AGENT_FORM_RESOLUTION,
+  };
+  const hidden = {
+    type: "INPUTS_CHANGED" as const,
+    serverId: null,
+    isVisible: false,
+    isCreateFlow: true,
+    isPreferencesLoading: false,
+    hasSnapshot: false,
+    initialValues: undefined,
+    preferences: {},
+    providerModelsByProvider: new Map(),
+    allowedProviderMap: new Map(),
+  };
+
+  expect(resolveAgentForm(initial, hidden)).toBe(initial);
+
+  const opened = resolveAgentForm(initial, { ...hidden, serverId: "host", isVisible: true });
+  expect(opened.inputs).toEqual({ serverId: "host", initialValues: undefined, active: true });
+});
+
 describe("a new chat and an account that is signed out", () => {
   const account = (id: string, signedIn: boolean | null, agent = "claude") => ({
     id,

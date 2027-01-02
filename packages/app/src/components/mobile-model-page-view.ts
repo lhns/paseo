@@ -72,6 +72,8 @@ export interface MobileProviderSection {
   label: string;
   status: "ready" | "loading" | "error";
   expanded: boolean;
+  /** The entry the pencil edits where that isn't the agent's own: the shown account's. */
+  editsProviderId?: string;
 }
 
 export type MobileModelSection = MobileProfilesSection | MobileProviderSection;
@@ -242,6 +244,10 @@ export function projectMobileModelPage<TProfile extends NavigableProfileRow>(
   }
   const open = expandedKey === null ? null : buildSectionBody(input, state, expandedKey);
   const body = open?.body ?? null;
+  const shown = sections.find((section) => section.expanded);
+  if (body && "providerId" in body && shown?.kind === "provider") {
+    if (shown.providerId !== body.providerId) shown.editsProviderId = body.providerId;
+  }
   return {
     kind: "browse",
     sections,

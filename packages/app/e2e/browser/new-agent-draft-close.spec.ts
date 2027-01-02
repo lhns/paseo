@@ -1,10 +1,9 @@
 import { expect, test, type Page } from "../support/fixtures";
-import { expectComposerDraft, fillComposerDraft } from "../support/helpers/composer";
+import { expectComposerText, fillComposerDraft } from "../support/helpers/composer";
 import { gotoWorkspace } from "../support/helpers/launcher";
 import { runWorkspaceActionFromCommandCenter } from "../support/helpers/command-center-workspace-actions";
 import { waitForDraftComposer } from "../support/helpers/command-center-agent-controls";
 import { seedWorkspace } from "../support/helpers/seed-client";
-import { waitForConfirm } from "../support/helpers/confirm-dialog";
 
 const openText = "Keep this open New Agent draft";
 const orphanText = "Unreachable draft from an earlier version";
@@ -46,7 +45,7 @@ async function seedOrphanBeforeUpgrade(page: Page): Promise<void> {
 }
 
 async function closeDraftWithShortcut(page: Page, answer: "cancel" | "discard"): Promise<void> {
-  const prompt = waitForConfirm(page);
+  const prompt = page.waitForEvent("dialog");
   const shortcut = page.keyboard.press("Alt+Shift+w");
   const dialog = await prompt;
   expect(dialog.message()).toContain("Unsaved changes");
@@ -67,17 +66,17 @@ test("keeps open New Agent drafts through upgrade and confirms before discarding
     await seedOrphanBeforeUpgrade(page);
 
     await page.reload();
-    await expectComposerDraft(page, openText);
+    await expectComposerText(page, openText);
     await expect.poll(() => persistedDraftTexts(page)).not.toContain(orphanText);
     await expect.poll(() => persistedDraftTexts(page)).toContain(existingAgentText);
 
     await closeDraftWithShortcut(page, "cancel");
-    await expectComposerDraft(page, openText);
+    await expectComposerText(page, openText);
 
     await closeDraftWithShortcut(page, "discard");
     await expect.poll(() => persistedDraftTexts(page)).not.toContain(openText);
     await openDraftTab(page);
-    await expectComposerDraft(page, "");
+    await expectComposerText(page, "");
   } finally {
     await workspace.cleanup();
   }

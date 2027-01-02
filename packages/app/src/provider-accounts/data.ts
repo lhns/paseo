@@ -1,15 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { create } from "zustand";
 import type { ProviderAccount, ProviderAccountError } from "@getpaseo/protocol/provider-accounts";
-import { useFetchQuery } from "@/data/query";
+import { useHostQuery } from "@/data/host-query";
 import { useHostFeature } from "@/runtime/host-features";
-import { useHostRuntimeClient } from "@/runtime/host-runtime";
 import { useSessionStore } from "@/stores/session-store";
 
 const accountsKey = (serverId: string) => ["provider-accounts", serverId] as const;
 
-/** The host refused, for a reason that `accounts.errors` has a sentence for. */
+/** The host refused, for a reason that `providerAccounts.errors` has a sentence for. */
 export class AccountRequestError extends Error {
   constructor(readonly error: ProviderAccountError) {
     super(error.message);
@@ -28,7 +28,7 @@ export function useAccountErrorText(): (error: unknown) => string {
   return useCallback(
     (error) => {
       const known = error instanceof AccountRequestError ? error.error : null;
-      const key = `accounts.errors.${known?.code}`;
+      const key = `providerAccounts.errors.${known?.code}`;
       if (known && i18n.exists(key)) return t(key);
       return known?.message ?? (error instanceof Error ? error.message : String(error));
     },
@@ -36,9 +36,21 @@ export function useAccountErrorText(): (error: unknown) => string {
   );
 }
 
+/** The hosts whose accounts are kept elsewhere, such as by a plugin with a page of its own. */
+export const useAccountsElsewhereStore = create<{ serverIds: ReadonlySet<string> }>(() => ({
+  serverIds: new Set(),
+}));
+
+/** Whether the host keeps accounts that the app shows. */
+export function useKeepsAccounts(serverId: string | null): boolean {
+  const supported = useHostFeature(serverId, "providerAccounts");
+  const elsewhere = useAccountsElsewhereStore((state) => state.serverIds.has(serverId ?? ""));
+  return supported && !elsewhere;
+}
+
 /** Whether accounts can be managed here: an older host can't, and a client may not be allowed. */
 export function useCanManageAccounts(serverId: string | null): boolean {
-  const supported = useHostFeature(serverId, "providerAccounts");
+  const supported = useKeepsAccounts(serverId);
   const allowed = useSessionStore((state) => {
     const permissions = state.sessions[serverId ?? ""]?.serverInfo?.permissions;
     return !permissions || permissions.includes("daemon.manage");
@@ -60,19 +72,16 @@ const NONE: readonly string[] = [];
 
 /** The host's accounts and whether each is signed in. */
 export function useProviderAccounts(serverId: string | null): ProviderAccountsRead {
-  const supported = useHostFeature(serverId, "providerAccounts");
-  const client = useHostRuntimeClient(serverId ?? "");
+  const supported = useKeepsAccounts(serverId);
   const queryClient = useQueryClient();
-  const query = useFetchQuery({
+  const query = useHostQuery({
+    serverId,
     queryKey: accountsKey(serverId ?? ""),
-    enabled: supported && Boolean(client),
+    enabled: supported,
     dataShape: "value",
     // Whatever opens a list asks again. The host looks at its sign-ins once a minute at most.
     staleTimeMs: 60_000,
-    queryFn: async () => {
-      if (!client) throw new Error("not connected");
-      return requireSuccess(await client.listProviderAccounts());
-    },
+    read: async (client) => requireSuccess(await client.listProviderAccounts()),
   });
   const refresh = useCallback(
     () => queryClient.invalidateQueries({ queryKey: accountsKey(serverId ?? "") }),

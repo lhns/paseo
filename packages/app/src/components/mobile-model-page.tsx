@@ -867,11 +867,11 @@ function ProviderSectionHeader({
       section.expanded && serverId ? (
         <CustomizeProviderButton
           serverId={serverId}
-          providerId={section.providerId}
+          providerId={section.editsProviderId ?? section.providerId}
           providerLabel={section.label}
         />
       ) : null,
-    [section.expanded, section.label, section.providerId, serverId],
+    [section.editsProviderId, section.expanded, section.label, section.providerId, serverId],
   );
   const status = useMemo(() => {
     if (section.expanded) return null;

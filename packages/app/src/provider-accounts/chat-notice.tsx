@@ -119,14 +119,20 @@ function SignInNotice({
   if (!latest) {
     return (
       <Text style={styles.hint} testID="chat-sign-in-past">
-        {t("accounts.notice.past", { service })}
+        {t("providerAccounts.notice.past", { service })}
       </Text>
     );
   }
-  let title = t(own ? "accounts.notice.missingOwn" : "accounts.notice.missing", { service, name });
-  if (isKey) title = t("accounts.notice.keyRefused", { service, name });
+  let title = t(own ? "providerAccounts.notice.missingOwn" : "providerAccounts.notice.missing", {
+    service,
+    name,
+  });
+  if (isKey) title = t("providerAccounts.notice.keyRefused", { service, name });
   else if (signedIn)
-    title = t(own ? "accounts.signedInTo" : "accounts.signedInAs", { service, name });
+    title = t(own ? "providerAccounts.signedInTo" : "providerAccounts.signedInAs", {
+      service,
+      name,
+    });
   let action: ReactNode = null;
   if (signedIn || sending) {
     action = (
@@ -137,13 +143,13 @@ function SignInNotice({
         disabled={sending || !message}
         testID="chat-send-again"
       >
-        {t(sending ? "accounts.notice.sending" : "accounts.notice.sendAgain")}
+        {t(sending ? "providerAccounts.notice.sending" : "providerAccounts.notice.sendAgain")}
       </Button>
     );
   } else if (canManage) {
     action = (
       <Button size="sm" variant="default" onPress={signIn} testID="chat-sign-in">
-        {t(isKey ? "accounts.replaceKey" : "accounts.signIn")}
+        {t(isKey ? "providerAccounts.replaceKey" : "providerAccounts.signIn")}
       </Button>
     );
   }
@@ -151,7 +157,7 @@ function SignInNotice({
     <View style={styles.card} accessibilityLiveRegion="polite" testID="chat-sign-in-notice">
       <Text style={styles.title}>{title}</Text>
       {action && !signedIn && message ? (
-        <Text style={styles.hint}>{t("accounts.notice.resent")}</Text>
+        <Text style={styles.hint}>{t("providerAccounts.notice.resent")}</Text>
       ) : null}
       {problem ? <Text style={styles.problem}>{problem}</Text> : null}
       {action ? <View style={styles.actions}>{action}</View> : null}

@@ -57,6 +57,16 @@ export function isSignInError(agent: string, error: string): boolean {
   );
 }
 
+/** What the host shows in place of a key in a provider's `env`. Written back, the key stays. */
+export const STORED_SECRET = "••••••••";
+
+const SECRET_ENV_NAME = /(?:^|_)(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?|CUSTOM_HEADERS)$/i;
+
+/** Whether a variable is named like a secret, which the host keeps to itself. */
+export function isSecretEnvName(name: string): boolean {
+  return SECRET_ENV_NAME.test(name);
+}
+
 export const ProviderAccountSchema = z.object({
   /** The config entry's id; the agent's id for its own sign-in. */
   id: z.string(),

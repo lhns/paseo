@@ -17,6 +17,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { LoadingState } from "@/components/ui/loading-state";
 import { useToast } from "@/contexts/toast-context";
 import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-runtime";
+import { HostOfflineConnectionBanner } from "@/screens/settings/host-page";
 import { ICON_SIZE } from "@/styles/theme";
 import { settingsStyles } from "@/styles/settings";
 import { AppearanceText as Text } from "@/appearance/text";
@@ -42,30 +43,37 @@ export function AccountsPage({ serverId }: { serverId: string }) {
   const addButton = useMemo(
     () =>
       canAdd ? (
-        <Button variant="ghost" leftIcon={Plus} onPress={add} testID="accounts-add">
-          {t("accounts.add")}
+        <Button
+          variant="ghost"
+          leftIcon={Plus}
+          onPress={add}
+          disabled={!connected}
+          testID="accounts-add"
+        >
+          {t("providerAccounts.add")}
         </Button>
       ) : null,
-    [add, canAdd, t],
+    [add, canAdd, connected, t],
   );
 
-  if (!connected || !supported || (error && !accounts)) {
-    let message = t("accounts.unavailable");
-    if (connected && !supported) message = t("accounts.unsupported");
-    else if (connected) message = t("accounts.loadFailed", { message: errorText(error) });
+  if (!accounts) {
+    if (connected && supported && !error) return <LoadingState />;
+    let message = t("providerAccounts.unavailable");
+    if (connected && !supported) message = t("providerAccounts.unsupported");
+    else if (connected) message = t("providerAccounts.loadFailed", { message: errorText(error) });
     return (
-      <SettingsSection title={t("accounts.title")}>
+      <SettingsSection title={t("providerAccounts.title")}>
         <View style={[settingsStyles.card, styles.notice]} testID="accounts-notice">
           <Text style={styles.noticeText}>{message}</Text>
         </View>
       </SettingsSection>
     );
   }
-  if (!accounts) return <LoadingState />;
 
   const byAgent = [...new Set(accounts.map((account) => account.agent))];
   return (
     <View testID="accounts-page">
+      <HostOfflineConnectionBanner serverId={serverId} showFallback={!connected} />
       {byAgent.map((agent, index) => (
         <SettingsSection
           key={agent}
@@ -81,10 +89,13 @@ export function AccountsPage({ serverId }: { serverId: string }) {
                   serverId={serverId}
                   account={account}
                   canManage={canManage}
+                  disabled={!connected}
                   onChanged={refresh}
                 />
               ))}
-            {canAdd && agents.includes(agent) ? <AddRow serverId={serverId} agent={agent} /> : null}
+            {canAdd && agents.includes(agent) ? (
+              <AddRow serverId={serverId} agent={agent} disabled={!connected} />
+            ) : null}
           </SettingsCard>
         </SettingsSection>
       ))}
@@ -92,14 +103,27 @@ export function AccountsPage({ serverId }: { serverId: string }) {
   );
 }
 
-function AddRow({ serverId, agent }: { serverId: string; agent: string }) {
+function AddRow({
+  serverId,
+  agent,
+  disabled,
+}: {
+  serverId: string;
+  agent: string;
+  disabled: boolean;
+}) {
   const { t } = useTranslation();
   const add = useCallback(
     () => openAccountDialog({ kind: "add", serverId, agent }),
     [agent, serverId],
   );
   return (
-    <SettingsAddRow label={t("accounts.add")} onPress={add} testID={`accounts-add-${agent}`} />
+    <SettingsAddRow
+      label={t("providerAccounts.add")}
+      onPress={add}
+      disabled={disabled}
+      testID={`accounts-add-${agent}`}
+    />
   );
 }
 
@@ -107,11 +131,14 @@ function AccountRow({
   serverId,
   account,
   canManage,
+  disabled,
   onChanged,
 }: {
   serverId: string;
   account: ProviderAccount;
   canManage: boolean;
+  /** The host can't be reached: its accounts show as they were last. */
+  disabled: boolean;
   onChanged: () => Promise<void>;
 }) {
   const { t } = useTranslation();
@@ -137,9 +164,13 @@ function AccountRow({
   );
   const remove = useCallback(async () => {
     const confirmed = await confirmDialog({
-      title: t("accounts.deleteTitle", { name }),
-      message: t(kind === "shared" ? "accounts.deleteEntryMessage" : "accounts.deleteMessage"),
-      confirmLabel: t("accounts.delete"),
+      title: t("providerAccounts.deleteTitle", { name }),
+      message: t(
+        kind === "shared"
+          ? "providerAccounts.deleteEntryMessage"
+          : "providerAccounts.deleteMessage",
+      ),
+      confirmLabel: t("providerAccounts.delete"),
       cancelLabel: t("common.actions.cancel"),
       destructive: true,
     });
@@ -154,7 +185,7 @@ function AccountRow({
   const handleRemove = useCallback(() => void remove(), [remove]);
 
   const details = [
-    kind === "own" ? null : t(`accounts.kinds.${kind}`),
+    kind === "own" ? null : t(`providerAccounts.kinds.${kind}`),
     account.baseUrl ?? null,
     describeState(kind, signedIn, t),
   ].filter(Boolean);
@@ -171,36 +202,44 @@ function AccountRow({
       {canManage ? (
         <View style={styles.actions}>
           {needed && signsIn ? (
-            <Button variant="outline" onPress={signIn} testID={`account-sign-in-${account.id}`}>
-              {t("accounts.signIn")}
+            <Button
+              variant="outline"
+              onPress={signIn}
+              disabled={disabled}
+              testID={`account-sign-in-${account.id}`}
+            >
+              {t("providerAccounts.signIn")}
             </Button>
           ) : null}
           {needed && kind === "api_key" ? (
-            <Button variant="outline" onPress={replaceKey}>
-              {t("accounts.replaceKey")}
+            <Button variant="outline" onPress={replaceKey} disabled={disabled}>
+              {t("providerAccounts.replaceKey")}
             </Button>
           ) : null}
           <SettingsRowMenu
-            label={t("accounts.actionsFor", { name: `${agentLabel(account.agent)} ${name}` })}
+            label={t("providerAccounts.actionsFor", {
+              name: `${agentLabel(account.agent)} ${name}`,
+            })}
+            disabled={disabled}
             testID={`account-menu-${account.id}`}
           >
             {signsIn ? (
               <DropdownMenuItem onSelect={signIn} testID="account-menu-sign-in">
-                {t(signedIn === false ? "accounts.signIn" : "accounts.signInAgain")}
+                {t(signedIn === false ? "providerAccounts.signIn" : "providerAccounts.signInAgain")}
               </DropdownMenuItem>
             ) : null}
             {kind === "api_key" ? (
               <DropdownMenuItem onSelect={replaceKey} testID="account-menu-key">
-                {t("accounts.replaceKey")}
+                {t("providerAccounts.replaceKey")}
               </DropdownMenuItem>
             ) : null}
             {kind === "own" ? null : (
               <>
                 <DropdownMenuItem onSelect={rename} testID="account-menu-rename">
-                  {t("accounts.rename")}
+                  {t("providerAccounts.rename")}
                 </DropdownMenuItem>
                 <DropdownMenuItem destructive onSelect={handleRemove} testID="account-menu-delete">
-                  {t("accounts.delete")}
+                  {t("providerAccounts.delete")}
                 </DropdownMenuItem>
               </>
             )}
@@ -217,8 +256,8 @@ function describeState(
   t: (key: string) => string,
 ): string | null {
   if (signedIn === null) return null;
-  if (kind === "api_key") return signedIn ? null : t("accounts.keyRefused");
-  return t(signedIn ? "accounts.signedIn" : "accounts.signedOut");
+  if (kind === "api_key") return signedIn ? null : t("providerAccounts.keyRefused");
+  return t(signedIn ? "providerAccounts.signedIn" : "providerAccounts.signedOut");
 }
 
 const styles = StyleSheet.create((theme) => ({

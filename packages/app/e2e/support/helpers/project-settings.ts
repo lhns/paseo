@@ -8,7 +8,6 @@ import { daemonWsRoutePattern } from "./daemon-port";
 import { parseWsJsonFrame } from "./ws-frames";
 import { getServerId } from "./server-id";
 import { buildProjectsSettingsRoute } from "@/utils/host-routes";
-import { onceConfirm } from "./confirm-dialog";
 
 type WebSocketMessage = string | Buffer;
 
@@ -203,8 +202,16 @@ export async function expectProjectSettingsFormHidden(page: Page): Promise<void>
   await expect(page.getByRole("textbox", { name: "Worktree setup commands" })).not.toBeVisible();
 }
 
-export async function expectNoEditableTarget(page: Page): Promise<void> {
-  await expect(page.getByTestId("project-settings-back-button")).toBeVisible({ timeout: 30_000 });
+export async function expectProjectSettingsOffline(page: Page): Promise<void> {
+  await expect(
+    page
+      .getByTestId("host-connection-error")
+      .or(page.getByTestId("project-settings-offline-alert")),
+  ).toBeVisible({ timeout: 30_000 });
+  await expectProjectSettingsFormVisible(page);
+  await expect(page.getByTestId("project-edit-button")).toBeDisabled();
+  await expect(page.getByTestId("project-settings-remove-button")).toBeDisabled();
+  await expect(page.getByTestId("save-button")).toBeDisabled();
 }
 
 export async function expectProjectHostContextHidden(page: Page): Promise<void> {
@@ -238,7 +245,7 @@ export async function removeProjectScript(page: Page, scriptName: string): Promi
   // from the row's testID to avoid scoped locator unreliability.
   const id = (await row.getAttribute("data-testid"))!.replace("script-row-", "");
   await page.getByTestId(`script-row-menu-${id}`).click();
-  onceConfirm(page, (dialog) => void dialog.accept());
+  page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("menuitem", { name: "Remove" }).click();
 }
 

@@ -2,11 +2,17 @@
 
 An account is a config entry that `extends` a built-in agent ([custom-providers.md](custom-providers.md#multiple-profiles-for-the-same-provider)). Settings > Accounts, the model picker and the chat write and read these entries through `provider.account.*`, so nothing of an account exists outside the daemon's config and one folder per sign-in. The agent's own sign-in is its "Default" account. It has no entry, and can be signed in to but not renamed or deleted.
 
+**Duplicate** in Settings > Providers makes entries too, and they are accounts like the others. The difference is what they share: a folder that Paseo manages there has settings, MCP servers and chats of its own, and at most the instructions and skills of the main one. An account shares all of it, which is why it doesn't use that folder.
+
+"Accounts" on the page Devices are something else: the people who may use the host.
+
 `packages/server/src/server/agent/provider-accounts/` owns the entries, sign-ins and folders, `packages/protocol/src/provider-accounts.ts` what host and app must agree on, `packages/app/src/provider-accounts/` the interface.
 
 ## Keys
 
-A key is stored in the entry's `env`, in `config.json` with mode `0600`. `toWireDaemonConfig` leaves out every provider's variables that are named like a secret, so a key goes to the host and never comes back. A patch without the key keeps the stored one. The "resume" command the app offers to copy therefore lacks the key.
+A key is stored in the entry's `env`, in `config.json` with mode `0600`. A client gets dots (`STORED_SECRET`) in place of every provider's variable that is named like a secret, so a key goes to the host and never comes back. Clients replace `env` whole: dots written back keep the key, and a variable left out is removed, as in the list under Settings > Providers. The "resume" command the app offers to copy lacks the key.
+
+An entry made with **Duplicate** keeps its key in `paseo.db` instead, and "Replace key" puts it there.
 
 A Claude key with an address of its own is set as both `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`: gateways want one header or the other, and Claude Code sends both. A Codex key always gets `OPENAI_BASE_URL`, also for OpenAI itself, because Codex ignores `OPENAI_API_KEY` where somebody is signed in and Paseo only makes a provider of its own from an address.
 
@@ -45,8 +51,8 @@ Running agents read a new login with their next message. The chat sends the fail
 
 ## Deleting
 
-Deleting an account closes its running agents, which hold its key or login, runs the vendor's logout and removes the folder. The links in it are removed first, and a folder a user chose for a hand-written entry is never touched. Its chats stay, and go on once another account is chosen in them.
+Deleting an account, in Accounts or in Providers, closes its running agents, which hold its key or login, runs the vendor's logout and removes the folder. The links in it are removed first, and a folder a user chose for a hand-written entry is never touched. Its chats stay, and go on once another account is chosen in them.
 
 ## Compatibility
 
-`server_info.features.providerAccounts` gates all of it. A host without it shows no Accounts page and the picker and chat of before. Only `provider.account.list` needs `daemon.read`; the rest needs `daemon.manage`.
+`server_info.features.providerAccounts` gates all of it. A host without it shows no Accounts page and the picker and chat of before. So does one in `useAccountsElsewhereStore`, for a client that has another place for its accounts; nothing in Paseo itself sets that. Only `provider.account.list` needs `daemon.read`; the rest needs `daemon.manage`, which a collaborator lacks.

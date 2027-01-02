@@ -1,25 +1,24 @@
-import type { Page } from "@playwright/test";
+import type { EventEmitter } from "node:events";
+import type { Dialog, ElementHandle, Page } from "@playwright/test";
 
-/** A question the app asks in its own dialog, shaped like the browser dialog it replaces. */
-export interface ConfirmPrompt {
-  type(): "confirm";
-  message(): string;
-  accept(): Promise<void>;
-  dismiss(): Promise<void>;
-}
+const MAX_FAILURES = 5;
 
-/** Resolves once the app asks. Call it before the click that makes it ask, like waitForEvent. */
+/** A question the app asks in its own dialog, answered like a browser dialog. */
+export type ConfirmPrompt = Pick<Dialog, "type" | "message" | "accept" | "dismiss">;
+
+/** Resolves once the app asks. */
 export async function waitForConfirm(
   page: Page,
   options: { timeout?: number } = {},
 ): Promise<ConfirmPrompt> {
-  const confirm = page.getByTestId("confirm-dialog-confirm");
-  await confirm.waitFor({ state: "visible", timeout: options.timeout ?? 30_000 });
+  const timeout = options.timeout ?? 30_000;
+  await page.getByTestId("confirm-dialog-confirm").waitFor({ state: "visible", timeout });
   const title = await page.getByTestId("confirm-dialog-title").innerText();
   const body = await page.getByTestId("confirm-dialog-message").innerText();
   const answer = async (testId: string) => {
-    await page.getByTestId(testId).click();
-    await confirm.waitFor({ state: "detached" });
+    const button = await page.getByTestId(testId).elementHandle();
+    await button?.click();
+    await gone(button, 30_000);
   };
   return {
     type: () => "confirm",
@@ -29,26 +28,30 @@ export async function waitForConfirm(
   };
 }
 
-/** Answers the next question with `handle`, like page.once("dialog"). */
-export function onceConfirm(page: Page, handle: (prompt: ConfirmPrompt) => unknown): void {
-  void waitForConfirm(page)
-    .then(handle)
-    .catch(() => undefined);
+/** This element and not the next question's. One that is already detached counts as gone. */
+async function gone(element: ElementHandle | null, timeout: number): Promise<void> {
+  await element?.waitForElementState("hidden", { timeout }).catch(() => undefined);
 }
 
-/** Answers every question from now on, like page.on("dialog"), until the returned function runs. */
-export function onEveryConfirm(page: Page, handle: (prompt: ConfirmPrompt) => unknown): () => void {
-  let stopped = false;
-  const answerNext = async (): Promise<void> => {
+/**
+ * Reports every question of the app as the page's "dialog" event. Paseo asks in the browser's box,
+ * and its specs answer that event; this way they stay as upstream has them.
+ */
+export function reportConfirmsAsDialogs(page: Page): void {
+  const reportNext = async (): Promise<void> => {
     const prompt = await waitForConfirm(page, { timeout: 0 });
-    if (stopped) return;
-    await handle(prompt);
-    // The handler may not wait for its answer, and the same question must not count twice.
-    await page.getByTestId("confirm-dialog-confirm").waitFor({ state: "detached" });
-    await answerNext();
+    const asked = await page.getByTestId("confirm-dialog-confirm").elementHandle();
+    (page as unknown as EventEmitter).emit("dialog", prompt);
+    await gone(asked, 0);
   };
-  void answerNext().catch(() => undefined);
-  return () => {
-    stopped = true;
+  const reportAll = async (failuresLeft: number): Promise<void> => {
+    const reported = await reportNext().then(
+      () => true,
+      () => false,
+    );
+    // A navigation can take a question away while it is read. At the test's end every call fails.
+    if (reported) await reportAll(MAX_FAILURES);
+    else if (failuresLeft > 0 && !page.isClosed()) await reportAll(failuresLeft - 1);
   };
+  void reportAll(MAX_FAILURES);
 }

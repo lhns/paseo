@@ -269,10 +269,10 @@ function AddAccountDialog({
     () => [
       {
         value: "subscription" as const,
-        label: t(`accounts.subscription.${agent === "codex" ? "codex" : "claude"}`),
+        label: t(`providerAccounts.subscription.${agent === "codex" ? "codex" : "claude"}`),
         testID: "account-way-subscription",
       },
-      { value: "key" as const, label: t("accounts.apiKey"), testID: "account-way-key" },
+      { value: "key" as const, label: t("providerAccounts.apiKey"), testID: "account-way-key" },
     ],
     [agent, t],
   );
@@ -280,21 +280,21 @@ function AddAccountDialog({
 
   return (
     <Dialog
-      title={t("accounts.add")}
+      title={t("providerAccounts.add")}
       problem={problem}
-      confirmLabel={way === "key" ? t("accounts.add") : t("accounts.continue")}
+      confirmLabel={way === "key" ? t("providerAccounts.add") : t("providerAccounts.continue")}
       onConfirm={save}
       disabled={incomplete || saving}
       loading={saving && way === "key"}
     >
       {givenAgent || offered.length < 2 ? null : (
-        <Field label={t("accounts.agent")}>
+        <Field label={t("providerAccounts.agent")}>
           <SegmentedControl options={agentOptions} value={agent} onValueChange={setAgent} fill />
         </Field>
       )}
       <Field
-        label={t("accounts.signInWith")}
-        hint={way === "subscription" ? t("accounts.subscriptionHint") : undefined}
+        label={t("providerAccounts.signInWith")}
+        hint={way === "subscription" ? t("providerAccounts.subscriptionHint") : undefined}
       >
         <SegmentedControl options={wayOptions} value={way} onValueChange={setWay} fill />
       </Field>
@@ -338,13 +338,13 @@ function EditAccountDialog({
   const incomplete = kind === "rename" ? !name.trim() : !key.trim();
   const title =
     kind === "rename"
-      ? t("accounts.renameTitle", { name: shortAccountName(account) })
-      : t("accounts.replaceKeyTitle", { name: shortAccountName(account) });
+      ? t("providerAccounts.renameTitle", { name: shortAccountName(account) })
+      : t("providerAccounts.replaceKeyTitle", { name: shortAccountName(account) });
   return (
     <Dialog
       title={title}
       problem={problem}
-      confirmLabel={t("accounts.save")}
+      confirmLabel={t("providerAccounts.save")}
       onConfirm={save}
       disabled={incomplete || saving}
       loading={saving}
@@ -375,14 +375,14 @@ function NameField({
 }) {
   const { t } = useTranslation();
   return (
-    <Field label={t("accounts.name")}>
+    <Field label={t("providerAccounts.name")}>
       <FormTextInput
         initialValue={initialValue}
         onChangeText={onChange}
         onSubmitEditing={onSubmit}
-        placeholder={t("accounts.namePlaceholder")}
+        placeholder={t("providerAccounts.namePlaceholder")}
         maxLength={60}
-        accessibilityLabel={t("accounts.name")}
+        accessibilityLabel={t("providerAccounts.name")}
         testID="account-name"
       />
     </Field>
@@ -410,7 +410,7 @@ function KeyFields({
   const { t } = useTranslation();
   return (
     <>
-      <Field label={t("accounts.key")}>
+      <Field label={t("providerAccounts.key")}>
         <FormTextInput
           initialValue=""
           onChangeText={onKey}
@@ -419,11 +419,11 @@ function KeyFields({
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="off"
-          accessibilityLabel={t("accounts.key")}
+          accessibilityLabel={t("providerAccounts.key")}
           testID="account-key"
         />
       </Field>
-      <Field label={t("accounts.baseUrl")}>
+      <Field label={t("providerAccounts.baseUrl")}>
         <FormTextInput
           initialValue={initialBaseUrl}
           onChangeText={onBaseUrl}
@@ -432,7 +432,7 @@ function KeyFields({
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
-          accessibilityLabel={t("accounts.baseUrl")}
+          accessibilityLabel={t("providerAccounts.baseUrl")}
           testID="account-base-url"
         />
       </Field>
@@ -467,31 +467,31 @@ function SignInDialog({
   if (signIn?.status === "done") {
     actions = {
       cancelLabel: null,
-      confirmLabel: t("accounts.done"),
+      confirmLabel: t("providerAccounts.done"),
       onConfirm: closeAccountDialog,
       confirmTestID: "account-dialog-done",
     };
   } else if (failure) {
     actions = {
       problem: errorText(failure),
-      ...(onBack ? { cancelLabel: t("accounts.back"), onCancel: onBack } : {}),
-      confirmLabel: t("accounts.tryAgain"),
+      ...(onBack ? { cancelLabel: t("providerAccounts.back"), onCancel: onBack } : {}),
+      confirmLabel: t("providerAccounts.tryAgain"),
       onConfirm: view.retry,
     };
   } else {
     let problem: string | null = null;
-    if (signIn?.codeRefused || view.invalid) problem = t("accounts.codeIncomplete");
-    else if (view.problem) problem = t("accounts.notReachable");
+    if (signIn?.codeRefused || view.invalid) problem = t("providerAccounts.codeIncomplete");
+    else if (view.problem) problem = t("providerAccounts.notReachable");
     const takesCode = signIn?.status === "waiting" && !signIn.userCode;
     actions = {
       problem,
-      confirmLabel: takesCode ? t("accounts.signIn") : undefined,
+      confirmLabel: takesCode ? t("providerAccounts.signIn") : undefined,
       onConfirm: send,
       disabled: !code.trim(),
     };
   }
   return (
-    <Dialog title={t("accounts.signInTitle", { service })} {...actions}>
+    <Dialog title={t("providerAccounts.signInTitle", { service })} {...actions}>
       <SignInStep view={view} service={service} name={name} onCode={setCode} onSubmit={send} />
     </Dialog>
   );
@@ -524,7 +524,7 @@ function SignInStep({
   if (signIn?.status === "done") {
     return (
       <Text style={styles.text} testID="account-dialog-signed-in">
-        {t(name ? "accounts.signedInAs" : "accounts.signedInTo", { service, name })}
+        {t(name ? "providerAccounts.signedInAs" : "providerAccounts.signedInTo", { service, name })}
       </Text>
     );
   }
@@ -533,7 +533,9 @@ function SignInStep({
       <View style={styles.wait}>
         <LoadingSpinner size="small" color={styles.hint.color} />
         <Text style={styles.hint}>
-          {signIn?.status === "checking" ? t("accounts.checking") : t("accounts.gettingLink")}
+          {signIn?.status === "checking"
+            ? t("providerAccounts.checking")
+            : t("providerAccounts.gettingLink")}
         </Text>
       </View>
     );
@@ -542,7 +544,9 @@ function SignInStep({
   return (
     <>
       <Text style={styles.text}>
-        {t(userCode ? "accounts.typeCodeThere" : "accounts.signInThere", { service })}
+        {t(userCode ? "providerAccounts.typeCodeThere" : "providerAccounts.signInThere", {
+          service,
+        })}
       </Text>
       {userCode ? (
         <View style={styles.code}>
@@ -550,7 +554,7 @@ function SignInStep({
             {userCode}
           </Text>
           <Button variant="secondary" onPress={copyCode} testID="account-copy-code">
-            {t("accounts.copyCode")}
+            {t("providerAccounts.copyCode")}
           </Button>
         </View>
       ) : null}
@@ -561,7 +565,7 @@ function SignInStep({
           onPress={open}
           testID="account-open-page"
         >
-          {t("accounts.openPage", { page })}
+          {t("providerAccounts.openPage", { page })}
         </Button>
         <Button
           style={styles.link}
@@ -569,13 +573,13 @@ function SignInStep({
           onPress={copyLink}
           testID="account-copy-link"
         >
-          {t("accounts.copyLink")}
+          {t("providerAccounts.copyLink")}
         </Button>
       </View>
       {userCode ? (
-        <Text style={styles.hint}>{t("accounts.waitingThere")}</Text>
+        <Text style={styles.hint}>{t("providerAccounts.waitingThere")}</Text>
       ) : (
-        <Field label={t("accounts.code")}>
+        <Field label={t("providerAccounts.code")}>
           <FormTextInput
             initialValue=""
             onChangeText={onCode}
@@ -583,7 +587,7 @@ function SignInStep({
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="off"
-            accessibilityLabel={t("accounts.code")}
+            accessibilityLabel={t("providerAccounts.code")}
             testID="account-code"
           />
         </Field>

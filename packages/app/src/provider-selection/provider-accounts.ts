@@ -1,3 +1,4 @@
+import type { ProviderSnapshotEntry } from "@getpaseo/protocol/agent-types";
 import type { ProviderAccount as WireProviderAccount } from "@getpaseo/protocol/provider-accounts";
 import { AGENT_PROVIDER_DEFINITIONS } from "@getpaseo/protocol/provider-manifest";
 import { i18n } from "@/i18n/i18next";
@@ -142,6 +143,24 @@ export function pickAccountModel(
     selection.rows.find((entry) => entry.isDefault) ??
     selection.rows[0];
   return row ? { provider: row.provider, modelId: row.modelId } : null;
+}
+
+/** As `selectedAccountName`, from the host's entries alone, for a picker that isn't built yet. */
+export function entryAccountName(
+  entries: readonly ProviderSnapshotEntry[] | undefined,
+  selectedProvider: string,
+): string | null {
+  const selected = entries?.find((entry) => entry.provider === selectedProvider);
+  if (!entries || !selected) return null;
+  const agentId = selected.extends ?? selectedProvider;
+  const members = entries.filter(
+    (entry) =>
+      (entry.extends ?? entry.provider) === agentId &&
+      (entry === selected || (entry.enabled && entry.status !== "unavailable")),
+  );
+  if (members.length < 2) return null;
+  const labels = members.map(({ provider, label }) => ({ id: provider, label: label ?? provider }));
+  return accountName(selected.label ?? selectedProvider, agentName(agentId, labels));
 }
 
 /** The selected entry's account name, where its agent has more than one to tell apart. */

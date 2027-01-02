@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Dialog, type Page } from "@playwright/test";
 import type { DaemonClient as InternalDaemonClient } from "@getpaseo/client/internal/daemon-client";
 import type { AgentSkillSelection } from "@getpaseo/protocol/messages";
 import { buildNewWorkspaceRoute } from "@/utils/host-routes";
@@ -15,9 +15,7 @@ import {
   goBackInSettings,
   openCompactSettings,
   openHostSection,
-  selectSettingsHost,
 } from "./settings";
-import { type ConfirmPrompt, onceConfirm } from "./confirm-dialog";
 
 type AgentSkillsClient = Pick<
   InternalDaemonClient,
@@ -137,11 +135,9 @@ export async function openAgentSkillsSettings(
     port: sandbox.daemon.port,
   });
   if (options.compact) {
-    // Adding a host opens its client host detail page; back once goes to Hosts, back again returns to the Settings root.
-    await goBackInSettings(page);
+    // Adding a host opens its Connection page, one step into the host's own list of pages.
     await goBackInSettings(page);
   }
-  await selectSettingsHost(page, sandbox.daemon.serverId);
   await openHostSection(page, sandbox.daemon.serverId, "tools");
   await expect(page.getByTestId("host-agent-skills-card")).toBeVisible();
 }
@@ -189,9 +185,9 @@ export async function toggleSkill(page: Page, name: string): Promise<void> {
 export function answerNextRemovalWarning(
   page: Page,
   answer: "accept" | "dismiss",
-): Promise<ConfirmPrompt> {
+): Promise<Dialog> {
   return new Promise((resolve) => {
-    onceConfirm(page, (dialog) => {
+    page.once("dialog", (dialog) => {
       resolve(dialog);
       void (answer === "accept" ? dialog.accept() : dialog.dismiss());
     });

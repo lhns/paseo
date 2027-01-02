@@ -14,6 +14,7 @@ import {
   resolveSelectedModelLabel,
   resolveSubmissionReadiness,
 } from "./provider-selection";
+import { entryAccountName } from "./provider-accounts";
 
 describe("combined model selector data", () => {
   it("shows a disconnected error for unfinished catalogs while keeping known models", () => {
@@ -371,6 +372,38 @@ describe("combined model selector data", () => {
     ).toBe("Select model");
   });
 
+  it("keeps a known selected model visible instead of flashing Loading... while snapshots load", () => {
+    expect(
+      resolveSelectedModelLabel({
+        providers: [],
+        selectedProvider: "claude",
+        selectedModel: "claude-opus-4-6",
+        isLoading: true,
+      }),
+    ).toBe("claude-opus-4-6");
+
+    const loadingProviders = buildSelectableProviderSelectorProviders(
+      [
+        snapshotEntry({
+          provider: "claude",
+          label: "Claude",
+          status: "loading",
+          models: [],
+        }),
+      ],
+      { selectedProvider: "claude" },
+    );
+
+    expect(
+      resolveSelectedModelLabel({
+        providers: loadingProviders,
+        selectedProvider: "claude",
+        selectedModel: "claude-opus-4-6",
+        isLoading: true,
+      }),
+    ).toBe("claude-opus-4-6");
+  });
+
   it("keeps a stored selected model visible when current snapshot rows no longer offer it", () => {
     const providers = buildSelectableProviderSelectorProviders(
       [
@@ -564,4 +597,20 @@ describe("resolveEffectiveComposerModeId", () => {
       resolveEffectiveComposerModeId({ ...selection, modeId: "build", modeOptions: [] }, true),
     ).toBe("build");
   });
+});
+
+it("names the account beside the model only where the agent has several", () => {
+  const entry = (provider: string, label: string, agent?: string) => ({
+    provider,
+    label,
+    extends: agent,
+    status: "ready" as const,
+    enabled: true,
+  });
+  const claude = entry("claude", "Claude");
+  const work = entry("claude-work", "Claude (Work)", "claude");
+  expect(entryAccountName([claude, work], "claude-work")).toBe("Work");
+  expect(entryAccountName([claude, work], "claude")).toBe("Default");
+  expect(entryAccountName([{ ...claude, enabled: false }, work], "claude-work")).toBeNull();
+  expect(entryAccountName([claude, entry("codex", "Codex")], "claude")).toBeNull();
 });

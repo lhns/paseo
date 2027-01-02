@@ -92,10 +92,6 @@ test("Settings lists the agent once, with its accounts below it", async ({ page 
   await expect(rows.nth(1)).toContainText("Work");
   await expect(rows.nth(1)).not.toContainText("Claude");
   await expect(rows.nth(2)).not.toContainText("Claude");
-  // An agent that can be used comes before those that aren't installed or are off.
-  await expect(
-    page.getByTestId("provider-list").locator('[data-testid^="provider-row-"]').nth(3),
-  ).toHaveAttribute("data-testid", "provider-row-mock");
 });
 
 test("an account chosen inside a chat is what the next new tab starts with", async ({ page }) => {

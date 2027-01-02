@@ -52,18 +52,18 @@ describe("provider snapshot message schemas", () => {
     expect(parsed.source).toBe("custom");
   });
 
-  test("keeps which agent an entry is an account of", () => {
-    const entry = { provider: "claude-work", status: "ready", label: "Claude (Work)" };
-    expect(ProviderSnapshotEntrySchema.parse({ ...entry, extends: "claude" }).extends).toBe(
-      "claude",
-    );
-    expect(ProviderSnapshotEntrySchema.parse(entry)).not.toHaveProperty("extends");
-  });
-
   test("keeps launch-wrap support and leaves it absent when not reported", () => {
     const entry = { provider: "codex", status: "loading", label: "Codex" };
     expect(ProviderSnapshotEntrySchema.parse({ ...entry, launchWrap: true }).launchWrap).toBe(true);
     expect(ProviderSnapshotEntrySchema.parse(entry)).not.toHaveProperty("launchWrap");
+  });
+
+  test("preserves optional extends and leaves it absent when omitted", () => {
+    const entry = { provider: "claude-work", status: "loading", label: "Claude (Work)" };
+    expect(ProviderSnapshotEntrySchema.parse({ ...entry, extends: "claude" }).extends).toBe(
+      "claude",
+    );
+    expect(ProviderSnapshotEntrySchema.parse(entry)).not.toHaveProperty("extends");
   });
 
   test("defaults missing enabled state in providers snapshot response entries", () => {

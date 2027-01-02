@@ -1,6 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { sheetSettlePollIntervals, waitForSettledPosition } from "./sheet-layout";
-import { waitForConfirm } from "./confirm-dialog";
 
 /** A sheet tab's body, named after the tab it shows. */
 export function sheet(page: Page, label: string): Locator {
@@ -80,16 +79,24 @@ export async function replaceSheetFileText(
   await editor.pressSequentially(content);
 }
 
-export async function selectTabFromSwitcher(page: Page, label: string): Promise<void> {
+export async function openTabSwitcher(page: Page): Promise<void> {
   await page
     .getByRole("button", { name: /Switch tabs/ })
     .filter({ visible: true })
     .click();
-  await expect(page.getByText("Workspace tabs", { exact: true })).toBeVisible();
+  const title = page.getByText("Workspace tabs", { exact: true });
+  await expect(title).toBeVisible();
+  await expect(page.getByRole("button", { name: "New terminal", exact: true })).toBeInViewport();
+  // Clicking into a sheet that is still sliding up makes Playwright scroll its clipped host.
+  await waitForSettledPosition(title);
+}
+
+export async function selectTabFromSwitcher(page: Page, label: string): Promise<void> {
+  await openTabSwitcher(page);
   const option = page.getByText(label, { exact: true }).filter({ visible: true }).last();
   await expect(option).toBeVisible();
   await option.click();
-  await expect(page.getByRole("button", { name: "Bottom sheet backdrop" })).toHaveCount(0);
+  await expectNoSheetOpen(page);
 }
 
 /** Each open sheet renders its own backdrop, so counting them counts the sheets. */
@@ -114,7 +121,7 @@ export async function expectDeclinedDiscardPrompt(
   page: Page,
   close: () => Promise<void>,
 ): Promise<void> {
-  const prompt = waitForConfirm(page).then(async (dialog) => {
+  const prompt = page.waitForEvent("dialog").then(async (dialog) => {
     const message = dialog.message();
     await dialog.dismiss();
     return message;

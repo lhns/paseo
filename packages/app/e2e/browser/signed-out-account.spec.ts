@@ -2,6 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test } from "../support/fixtures";
+import { PHONE } from "../support/helpers/accounts";
 import { expectComposerVisible } from "../support/helpers/composer";
 import { clickNewChat, gotoWorkspace } from "../support/helpers/launcher";
 import { openAgentRoute, seedMockAgentWorkspace } from "../support/helpers/mock-agent";
@@ -55,6 +56,8 @@ test("a new chat starts with an account that is signed in, and an old one keeps 
     await expect(page.getByTestId("chat-sign-in-notice")).toContainText("with Work", {
       timeout: 30_000,
     });
+    await expect(trigger).toContainText("· Work");
+    await page.setViewportSize(PHONE);
     await expect(trigger).toContainText("· Work");
   } finally {
     await chat.cleanup();

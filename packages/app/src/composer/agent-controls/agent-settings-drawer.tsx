@@ -43,6 +43,7 @@ const MODEL_PAGE_KEYS = ["Escape", ...MOBILE_MODEL_PAGE_KEYBOARD_KEYS] as const;
 export interface AgentSettingsDrawerProps {
   visible: boolean;
   onClose: () => void;
+  onDismiss?: () => void;
   /** The keyboard action that opened the drawer; it closes it too. */
   toggleActionId?: string;
   contextBridge: ContextBridge | null;
@@ -74,6 +75,7 @@ export interface AgentSettingsDrawerProps {
 export function AgentSettingsDrawer({
   visible,
   onClose,
+  onDismiss,
   toggleActionId,
   contextBridge,
   providers,
@@ -249,7 +251,12 @@ export function AgentSettingsDrawer({
       case "home":
         // Changes apply as they are made: this only closes.
         return (
-          <Button style={styles.done} onPress={close} testID="agent-settings-done">
+          <Button
+            variant="default"
+            style={styles.done}
+            onPress={close}
+            testID="agent-settings-done"
+          >
             {t("settings.shortcuts.actions.done")}
           </Button>
         );
@@ -376,6 +383,7 @@ export function AgentSettingsDrawer({
       header={header}
       visible={visible}
       onClose={close}
+      onDismiss={onDismiss}
       snapPoints={SNAP_POINTS}
       desktopHeight="80%"
       scrollable={false}

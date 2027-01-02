@@ -13,6 +13,8 @@ interface Vendor {
   signedIn(result: { exitCode: number; output: string }): boolean | null;
   /** Names the folder that holds the sign-in. */
   directoryEnv: string;
+  /** The setting of Paseo's own that gives an entry a folder, and a sign-in, of its own. */
+  directorySetting: string;
   /** Other names that give an entry a sign-in of its own. */
   otherDirectoryEnv: string[];
   subscription(directory: string): Env;
@@ -34,6 +36,7 @@ export const VENDORS: Record<SignInAgent, Vendor> = {
     // Moves only the login. CLAUDE_CONFIG_DIR would also leave behind settings, CLAUDE.md, skills,
     // MCP servers and chats.
     directoryEnv: "CLAUDE_SECURESTORAGE_CONFIG_DIR",
+    directorySetting: "configDir",
     otherDirectoryEnv: ["CLAUDE_CONFIG_DIR"],
     // Claude Code prefers any of these to a sign-in, and the daemon's environment may have them.
     subscription: (directory) => ({
@@ -64,6 +67,7 @@ export const VENDORS: Record<SignInAgent, Vendor> = {
       return /Not logged in/.test(output) ? false : null;
     },
     directoryEnv: "CODEX_HOME",
+    directorySetting: "codexHome",
     otherDirectoryEnv: [],
     subscription: (directory) => ({ CODEX_HOME: directory }),
     // Codex takes a key from the environment only for a provider of its own, which Paseo makes

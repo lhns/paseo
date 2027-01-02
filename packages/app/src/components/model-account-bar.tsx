@@ -64,10 +64,10 @@ export function ModelAccountBar({
             onPress={add}
             testID="model-account-add"
           >
-            {t("accounts.add")}
+            {t("providerAccounts.add")}
           </Button>
           <Button size="sm" variant="ghost" onPress={manage} testID="model-accounts-manage">
-            {t("accounts.manage")}
+            {t("providerAccounts.manage")}
           </Button>
         </>
       ) : null}

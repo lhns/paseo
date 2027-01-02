@@ -39,15 +39,20 @@ interface Launch {
 
 export interface ProviderAccountsOptions {
   paseoHome: string;
-  configStore: Pick<DaemonConfigStore, "get" | "patch">;
-  providers: Pick<ProviderSnapshotManager, "resolveUsageLaunch" | "refreshSettingsSnapshot">;
+  configStore: Pick<DaemonConfigStore, "get" | "patch" | "onApply" | "onChange">;
+  providers: Pick<
+    ProviderSnapshotManager,
+    "resolveUsageLaunch" | "refreshSettingsSnapshot" | "setInstanceSecrets"
+  >;
   agents: Pick<AgentManager, "subscribe" | "getAgent" | "listAgents" | "closeAgent">;
   logger: Pick<pino.Logger, "warn">;
   times?: SignInTimes;
 }
 
 /** What an entry is as an account. Entries that extend nothing built in are none. */
-function readEntry(id: string, value: unknown): (ProviderOverride & { extends: string }) | null {
+type Entry = ProviderOverride & { extends: string };
+
+function readEntry(id: string, value: unknown): Entry | null {
   const entry = ProviderOverrideSchema.strip().safeParse(value);
   if (!entry.success || !entry.data.extends) return null;
   const { extends: agent } = entry.data;
@@ -55,9 +60,17 @@ function readEntry(id: string, value: unknown): (ProviderOverride & { extends: s
   return { ...entry.data, extends: agent };
 }
 
-function kindOf(agent: string, env: Record<string, string>): ProviderAccount["kind"] {
+/** An entry says it in its `env`, or as Paseo's own "Duplicate" does in its settings. */
+function kindOf({
+  extends: agent,
+  env = {},
+  instanceSettings = {},
+}: Entry): ProviderAccount["kind"] {
   if (!isSignInAgent(agent)) return "shared";
   const vendor = VENDORS[agent];
+  const source = instanceSettings.credentialSource;
+  if (source !== undefined && source !== "cli_login") return "api_key";
+  if (instanceSettings[vendor.directorySetting]) return "subscription";
   if (env[vendor.keyEnv] || (agent === "claude" && env.ANTHROPIC_AUTH_TOKEN)) return "api_key";
   const directories = [vendor.directoryEnv, ...vendor.otherDirectoryEnv];
   return directories.some((name) => env[name]) ? "subscription" : "shared";
@@ -73,10 +86,22 @@ export class ProviderAccounts {
    */
   private readonly refused = new Map<string, { at: number; login: Promise<number | null> }>();
   private readonly unsubscribe: () => void;
+  private readonly removals = new Map<string, Promise<void>>();
 
   constructor(private readonly options: ProviderAccountsOptions) {
     void this.removeLeftovers();
-    this.unsubscribe = options.agents.subscribe(
+    let before: object = {};
+    const unsubscribeApply = options.configStore.onApply((_config, previous) => {
+      before = previous.providers;
+      return () => undefined;
+    });
+    const unsubscribeChange = options.configStore.onChange(({ providers }) => {
+      for (const [id, value] of Object.entries(before)) {
+        if (!Object.hasOwn(providers, id)) this.followRemoval(id, readEntry(id, value));
+      }
+      before = {};
+    });
+    const unsubscribeAgents = options.agents.subscribe(
       (event) => {
         if (event.type !== "agent_stream") return;
         const { type } = event.event;
@@ -91,6 +116,50 @@ export class ProviderAccounts {
       },
       { replayState: false },
     );
+    this.unsubscribe = () => {
+      unsubscribeApply();
+      unsubscribeChange();
+      unsubscribeAgents();
+    };
+  }
+
+  /** However an entry went, in Accounts, in Providers or from the file, its sign-in goes too. */
+  private followRemoval(id: string, entry: Entry | null): void {
+    const agent = entry?.extends;
+    if (!agent || !isSignInAgent(agent)) return;
+    const directory = path.join(this.root, id);
+    const removal = (async () => {
+      await this.closeAgentsOf(id);
+      if (await fs.stat(directory).catch(() => null)) await this.removeSignIn(agent, directory);
+    })()
+      .catch((err: unknown) =>
+        this.options.logger.warn({ err, accountId: id }, "Removing an account's folder failed"),
+      )
+      .finally(() => this.removals.delete(id));
+    this.removals.set(id, removal);
+  }
+
+  /** Those that run would go on with its key or sign-in. */
+  private async closeAgentsOf(accountId: string): Promise<void> {
+    const { agents } = this.options;
+    const running = agents.listAgents().filter((agent) => agent.provider === accountId);
+    await Promise.all(running.map((agent) => agents.closeAgent(agent.id).catch(() => undefined)));
+  }
+
+  /** So that the vendor ends the sign-in too, and macOS forgets it. The folder goes either way. */
+  private async removeSignIn(agent: SignInAgent, directory: string): Promise<void> {
+    const vendor = VENDORS[agent];
+    const launch = await this.launch(agent).catch(() => null);
+    if (launch) {
+      const env = { ...withoutCredentials(launch.env), ...vendor.subscription(directory) };
+      // Claude Code also clears the name it keeps with the settings, which is the agent's own.
+      if (agent === "claude") {
+        env.CLAUDE_CONFIG_DIR = path.join(directory, "signed-out");
+        ensurePrivateDirectory(env.CLAUDE_CONFIG_DIR);
+      }
+      await this.exec({ ...launch, env }, vendor.signOutArgs).catch(() => undefined);
+    }
+    await removeAccountDirectory(directory);
   }
 
   /** Folders of sign-ins that a daemon before this one didn't end may hold a login. */
@@ -104,7 +173,10 @@ export class ProviderAccounts {
 
   async dispose(): Promise<void> {
     this.unsubscribe();
-    await Promise.all([...this.signIns.values()].map(({ signIn }) => signIn.cancel()));
+    await Promise.all([
+      ...[...this.signIns.values()].map(({ signIn }) => signIn.cancel()),
+      ...this.removals.values(),
+    ]);
   }
 
   async list(options: { refresh?: boolean } = {}): Promise<{
@@ -159,42 +231,33 @@ export class ProviderAccounts {
     const change: Partial<ProviderOverride> = {};
     if (input.label !== undefined) change.label = this.requireNewLabel(input.label, accountId);
     if (input.key !== undefined) {
-      if (!isSignInAgent(entry.extends) || kindOf(entry.extends, entry.env ?? {}) !== "api_key") {
+      if (!isSignInAgent(entry.extends) || kindOf(entry) !== "api_key") {
         throw new AccountError("not_supported", "This account has no key.");
       }
       const baseUrl = requireBaseUrl(input.baseUrl ?? undefined);
-      change.env = VENDORS[entry.extends].apiKey(requireKey(input.key), baseUrl);
+      const key = requireKey(input.key);
+      const source = entry.instanceSettings?.credentialSource;
+      if (source === undefined || source === "cli_login") {
+        // The store replaces `env` whole, and a user may have added to it.
+        change.env = { ...entry.env, ...VENDORS[entry.extends].apiKey(key, baseUrl) };
+      } else {
+        const { baseUrl: _replaced, ...settings } = entry.instanceSettings!;
+        change.instanceSettings = { ...settings, ...(baseUrl ? { baseUrl } : {}) };
+        const secret = source === "oauth_token" ? "oauthToken" : "apiKey";
+        await this.options.providers.setInstanceSecrets(accountId, { [secret]: key });
+      }
     }
     await this.options.configStore.patch({ providers: { [accountId]: change } });
     if (input.key !== undefined) this.refused.delete(accountId);
   }
 
   async delete(accountId: string): Promise<void> {
-    const entry = this.requireEntry(accountId);
+    this.requireEntry(accountId);
     await this.cancelFor(accountId);
-    const directory = this.managedDirectory(accountId, entry);
-    const launch = directory ? await this.launch(accountId).catch(() => null) : null;
     await this.options.configStore.patch({ removeProviders: [accountId] });
-    // Those that run would go on with its key or sign-in.
-    const { agents } = this.options;
-    const running = agents.listAgents().filter((agent) => agent.provider === accountId);
-    await Promise.all(running.map((agent) => agents.closeAgent(agent.id).catch(() => undefined)));
+    await (this.removals.get(accountId) ?? this.closeAgentsOf(accountId));
     this.refused.delete(accountId);
     this.statuses.delete(accountId);
-    if (!directory || !isSignInAgent(entry.extends)) return;
-    // So that the vendor ends the sign-in too, and macOS forgets it. The folder goes either way.
-    if (launch) {
-      const env = { ...launch.env };
-      // Claude Code also clears the name it keeps with the settings, which is the agent's own.
-      if (entry.extends === "claude") {
-        env.CLAUDE_CONFIG_DIR = path.join(directory, "signed-out");
-        ensurePrivateDirectory(env.CLAUDE_CONFIG_DIR);
-      }
-      await this.exec({ ...launch, env }, VENDORS[entry.extends].signOutArgs).catch(
-        () => undefined,
-      );
-    }
-    await removeAccountDirectory(directory);
   }
 
   async startSignIn(input: { agent: string; accountId?: string; label?: string }): Promise<SignIn> {
@@ -208,7 +271,7 @@ export class ProviderAccounts {
     } else {
       if (accountId !== agent) {
         const entry = this.requireEntry(accountId);
-        if (entry.extends !== agent || kindOf(agent, entry.env ?? {}) !== "subscription") {
+        if (entry.extends !== agent || kindOf(entry) !== "subscription") {
           throw new AccountError("not_supported", "This account has no sign-in of its own.");
         }
       }
@@ -351,18 +414,16 @@ export class ProviderAccounts {
     );
   }
 
-  private async describe(
-    id: string,
-    entry: ProviderOverride & { extends: string },
-  ): Promise<ProviderAccount> {
+  private async describe(id: string, entry: Entry): Promise<ProviderAccount> {
     const agent = entry.extends;
     const env = entry.env ?? {};
-    const kind = kindOf(agent, env);
+    const kind = kindOf(entry);
     const account = { id, agent, label: entry.label ?? id, kind };
     if (!isSignInAgent(agent) || entry.enabled === false) return { ...account, signedIn: null };
     if (kind === "api_key") {
       const { baseUrlEnv, defaultBaseUrl } = VENDORS[agent];
-      const baseUrl = readBaseUrl(env[baseUrlEnv] ?? "");
+      const setting = entry.instanceSettings?.baseUrl;
+      const baseUrl = readBaseUrl(env[baseUrlEnv] || (typeof setting === "string" ? setting : ""));
       return {
         ...account,
         ...(baseUrl && baseUrl !== defaultBaseUrl ? { baseUrl } : {}),
@@ -480,7 +541,7 @@ export class ProviderAccounts {
     throw new AccountError("not_supported", "No accounts can be added for this agent.");
   }
 
-  private requireEntry(id: string): ProviderOverride & { extends: string } {
+  private requireEntry(id: string): Entry {
     const providers = this.options.configStore.get().providers;
     const entry = Object.hasOwn(providers, id) ? readEntry(id, providers[id]) : null;
     if (entry) return entry;

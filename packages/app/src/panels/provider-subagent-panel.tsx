@@ -1,11 +1,10 @@
+import { getProviderSubagentDescriptor } from "@/subagents/provider-index";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import invariant from "tiny-invariant";
-import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
-import { formatProviderLabel } from "@/agent-presentation";
-import { providerSnapshotAgents } from "@/data/provider-icons";
+import { formatProviderLabel, useAccountOf } from "@/agent-presentation";
 import { AgentStreamView } from "@/agent-stream/view";
 import { useProviderIcon } from "@/components/provider-icons";
 import {
@@ -15,7 +14,7 @@ import {
 import { ComposerTrackBar } from "@/composer/tracks";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import type { AgentScreenAgent } from "@/hooks/use-agent-screen-state-machine";
-import { usePaneContext } from "@/panels/pane-context";
+import { usePaneContext, usePaneTarget } from "@/panels/pane-context";
 import { PaneSubtitle } from "@/panels/pane-subtitle";
 import { definePanel, type PanelDescriptor } from "@/panels/panel-registry";
 import { providerSubagentTabLabel } from "@/panels/tab-labels";
@@ -108,7 +107,8 @@ function useProviderSubagentDescriptor(
   context: { serverId: string },
 ): PanelDescriptor {
   const descriptor = useProviderSubagentStore((state) =>
-    state.descriptors.get(
+    getProviderSubagentDescriptor(
+      state.descriptors,
       providerSubagentKey(context.serverId, target.parentAgentId, target.subagentId),
     ),
   );
@@ -116,9 +116,7 @@ function useProviderSubagentDescriptor(
     (state) => state.sessions[context.serverId]?.agents.get(target.parentAgentId)?.provider,
   );
   const provider = descriptor?.provider ?? parentProvider ?? "agent";
-  const accountOf = useStore(providerSnapshotAgents, (state) =>
-    state.get(context.serverId)?.get(provider),
-  );
+  const accountOf = useAccountOf(context.serverId, provider);
   const subagentType = descriptor?.title?.trim();
   const label = providerSubagentTabLabel(descriptor);
   const providerLabel = `${formatProviderLabel(provider, accountOf)} subagent`;
@@ -208,14 +206,16 @@ function useProviderSubagentTimelineState(input: {
 
 function ProviderSubagentPanel() {
   const { t } = useTranslation();
-  const { workspace, tabId, target, openFileInWorkspace, openTab } = usePaneContext();
+  const { workspace, tabId, commands } = usePaneContext();
+  const { openFileInWorkspace, openTab } = commands;
+  const target = usePaneTarget();
   const { serverId, workspaceId } = workspace;
   invariant(target.kind === "provider_subagent", "ProviderSubagentPanel requires provider target");
   const key = providerSubagentKey(serverId, target.parentAgentId, target.subagentId);
   const streamId = `provider:${encodeURIComponent(target.parentAgentId)}:${encodeURIComponent(target.subagentId)}`;
   const { descriptor, timeline } = useProviderSubagentStore(
     useShallow((state) => ({
-      descriptor: state.descriptors.get(key) ?? null,
+      descriptor: getProviderSubagentDescriptor(state.descriptors, key) ?? null,
       timeline: state.timelines.get(key) ?? null,
     })),
   );

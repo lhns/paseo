@@ -1,3 +1,5 @@
+import { STORED_SECRET } from "@getpaseo/protocol/provider-accounts";
+
 export type ProviderCommandId = "resume";
 
 /**
@@ -40,6 +42,9 @@ function renderTemplate(template: string, vars: Record<string, string>): string 
  * and `env` arrive untyped and are read defensively.
  */
 export type ProviderCommandConfig = Record<string, unknown>;
+export type ProviderCommandProviders =
+  | Record<string, ProviderCommandConfig | undefined>
+  | undefined;
 
 const ENV_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -55,7 +60,10 @@ function readEnv(value: unknown): Record<string, string> {
   return Object.fromEntries(
     Object.entries(value).filter(
       (entry): entry is [string, string] =>
-        ENV_NAME_PATTERN.test(entry[0]) && typeof entry[1] === "string",
+        ENV_NAME_PATTERN.test(entry[0]) &&
+        typeof entry[1] === "string" &&
+        // A key that the host keeps to itself.
+        entry[1] !== STORED_SECRET,
     ),
   );
 }
@@ -68,7 +76,7 @@ function readEnv(value: unknown): Record<string, string> {
 function resolveTemplate(input: {
   provider: string;
   id: ProviderCommandId;
-  providers?: Record<string, ProviderCommandConfig | undefined>;
+  providers?: ProviderCommandProviders;
 }): { template: string; env: Record<string, string> } | null {
   const chain: Record<string, string>[] = [];
   const seen = new Set<string>();
@@ -92,7 +100,7 @@ export function buildProviderCommand(input: {
   provider: string;
   id: ProviderCommandId;
   sessionId: string;
-  providers?: Record<string, ProviderCommandConfig | undefined>;
+  providers?: ProviderCommandProviders;
 }): string | null {
   const resolved = resolveTemplate(input);
   if (!resolved) {

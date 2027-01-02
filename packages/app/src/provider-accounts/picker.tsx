@@ -55,10 +55,10 @@ export function PickerSignIn({
   const canManage = useCanManageAccounts(serverId);
   const overlayParentLayer = useCurrentOverlayLayer();
   const isKey = account.kind === "api_key";
-  let message = t("accounts.picker.signedOut", { name: shortAccountName(account) });
-  if (isKey) message = t("accounts.picker.keyRefused", { name: shortAccountName(account) });
+  let message = t("providerAccounts.picker.signedOut", { name: shortAccountName(account) });
+  if (isKey) message = t("providerAccounts.picker.keyRefused", { name: shortAccountName(account) });
   else if (account.kind === "own") {
-    message = t("accounts.notice.missingOwn", { service: serviceName(account.agent) });
+    message = t("providerAccounts.notice.missingOwn", { service: serviceName(account.agent) });
   }
   const open = useCallback(() => {
     if (!serverId) return;
@@ -78,7 +78,7 @@ export function PickerSignIn({
       <Text style={styles.text}>{message}</Text>
       {canManage ? (
         <Button variant="default" onPress={open} testID="model-picker-sign-in">
-          {t(isKey ? "accounts.replaceKey" : "accounts.signIn")}
+          {t(isKey ? "providerAccounts.replaceKey" : "providerAccounts.signIn")}
         </Button>
       ) : null}
     </View>
