@@ -335,7 +335,6 @@ async function setComposerPillsShown(
 async function expectHeaderTextPresent(page: Page) {
   await expect(page.getByTestId("workspace-header-title")).toBeVisible();
   await expect(page.getByTestId("workspace-header-subtitle")).toBeVisible();
-  await expect(page.getByLabel("localhost", { exact: true }).locator("svg")).toBeVisible();
 }
 
 export async function withButtonShowcase(

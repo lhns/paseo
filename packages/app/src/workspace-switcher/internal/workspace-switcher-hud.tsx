@@ -27,6 +27,7 @@ import { useCompactTimeAgo } from "@/hooks/use-time-ago";
 import type { HostBadgeModel } from "@/hosts/appearance";
 import { HostBadge, HOST_BADGE_ICON_SIZE } from "@/hosts/host-badge";
 import { useHostBadges } from "@/hosts/use-host-badges";
+import { useSeveralHostsListed } from "@/hosts/use-several-hosts-listed";
 import {
   createChordMatcher,
   getDisplayPlatform,
@@ -39,7 +40,6 @@ import { getWorkspaceSwitcherCycleKey } from "@/core-actions";
 import { OverlayLayerProvider, useGlobalOverlayLayer } from "@/lib/overlay-root";
 import { createProjectIconTarget } from "@/projects/icon-target";
 import { useProjectIcons } from "@/projects/icons";
-import { useHosts } from "@/runtime/host-runtime";
 import type { SurfaceBackdrop } from "@/styles/surface-backdrop";
 import type { Theme } from "@/styles/theme";
 import { formatShortcut } from "@/utils/format-shortcut";
@@ -187,8 +187,8 @@ export function WorkspaceSwitcherHud() {
     restoreFocusRef,
   });
 
-  const hosts = useHosts();
-  const hostBadgeByServerId = useHostBadges({ enabled: visible && hosts.length > 1 });
+  const severalHosts = useSeveralHostsListed();
+  const hostBadgeByServerId = useHostBadges({ enabled: visible && severalHosts });
   const iconTargets = useMemo(() => {
     if (!visible) return [];
     const seen = new Set<string>();
