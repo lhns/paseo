@@ -1,7 +1,10 @@
+import { useStore } from "zustand";
 import { useShallow } from "zustand/shallow";
 import { useTranslation } from "react-i18next";
 import { i18n } from "@/i18n/i18next";
 import { useProviderIcon } from "@/components/provider-icons";
+import { AGENT_PROVIDER_DEFINITIONS } from "@getpaseo/protocol/provider-manifest";
+import { providerSnapshotIcons } from "@/data/provider-icons";
 import type { PanelDescriptor } from "@/panels/panel-registry";
 import { resolveAgentLabel } from "@/panels/tab-labels";
 import { useSessionStore, selectAgentTurnPresentation, type Agent } from "@/stores/session-store";
@@ -10,10 +13,21 @@ import { deriveSidebarStateBucket } from "@/utils/sidebar-agent-state";
 
 export { resolveAgentLabel };
 
-function formatProviderLabel(provider: Agent["provider"]): string {
+/** The agent that an entry of the host is an account of; undefined for an agent's own entry. */
+export function useAccountOf(serverId: string, provider: string): string | undefined {
+  return useStore(providerSnapshotIcons, (state) => {
+    const icon = state.get(serverId)?.get(provider);
+    return typeof icon === "object" ? icon.extends : undefined;
+  });
+}
+
+export function formatProviderLabel(provider: Agent["provider"], accountOf?: string): string {
   if (!provider) {
     return "Agent";
   }
+  // An account's chats go by their agent's name, not one made from the entry's id.
+  const agent = AGENT_PROVIDER_DEFINITIONS.find((definition) => definition.id === accountOf);
+  if (agent) return agent.label;
   return provider
     .split(/[-_\s]+/)
     .filter((part) => part.length > 0)
@@ -50,7 +64,8 @@ export function useAgentDescriptor(
     }),
   );
   const icon = useProviderIcon(descriptorState.provider, context.serverId);
-  return buildAgentDescriptor({ ...descriptorState, icon });
+  const accountOf = useAccountOf(context.serverId, descriptorState.provider);
+  return buildAgentDescriptor({ ...descriptorState, accountOf, icon });
 }
 
 /**
@@ -65,6 +80,8 @@ function describeWaiting(backgroundWork: Agent["backgroundWork"]): string {
 
 export function buildAgentDescriptor(input: {
   provider: Agent["provider"];
+  /** The agent whose account `provider` is, if it is one. */
+  accountOf?: string;
   title: string | null;
   status: Agent["status"] | null;
   backgroundWork?: Agent["backgroundWork"];
@@ -93,8 +110,8 @@ export function buildAgentDescriptor(input: {
     subtitle:
       statusBucket === "waiting"
         ? describeWaiting(input.backgroundWork)
-        : `${formatProviderLabel(provider)} agent`,
-    tooltip: label ?? `${formatProviderLabel(provider)} agent`,
+        : `${formatProviderLabel(provider, input.accountOf)} agent`,
+    tooltip: label ?? `${formatProviderLabel(provider, input.accountOf)} agent`,
     titleState: label ? "ready" : "loading",
     icon: input.icon,
     statusBucket,

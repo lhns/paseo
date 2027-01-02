@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import invariant from "tiny-invariant";
 import { useShallow } from "zustand/react/shallow";
+import { formatProviderLabel, useAccountOf } from "@/agent-presentation";
 import { AgentStreamView } from "@/agent-stream/view";
 import { useProviderIcon } from "@/components/provider-icons";
 import {
@@ -101,14 +102,6 @@ function ProviderSubagentChildTrack({
   );
 }
 
-function formatProviderLabel(provider: string): string {
-  return provider
-    .split(/[-_\s]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
 function useProviderSubagentDescriptor(
   target: { kind: "provider_subagent"; parentAgentId: string; subagentId: string },
   context: { serverId: string },
@@ -123,9 +116,10 @@ function useProviderSubagentDescriptor(
     (state) => state.sessions[context.serverId]?.agents.get(target.parentAgentId)?.provider,
   );
   const provider = descriptor?.provider ?? parentProvider ?? "agent";
+  const accountOf = useAccountOf(context.serverId, provider);
   const subagentType = descriptor?.title?.trim();
   const label = providerSubagentTabLabel(descriptor);
-  const providerLabel = `${formatProviderLabel(provider)} subagent`;
+  const providerLabel = `${formatProviderLabel(provider, accountOf)} subagent`;
   return {
     label,
     subtitle:
