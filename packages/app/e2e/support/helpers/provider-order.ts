@@ -33,6 +33,8 @@ export interface SeededProviders {
   restore(): Promise<void>;
 }
 
+const CATALOG_AGENT = path.resolve(__dirname, "../fixtures/catalog-acp.cjs");
+
 /**
  * Adds providers that are ready to use, and afterwards puts the host's provider entries back, so
  * it lists providers in registration order again.
@@ -50,9 +52,10 @@ export async function seedReorderableProviders(
       providers.map(({ id, name }) => [
         id,
         {
-          extends: "claude",
+          // Not "claude": the app lists what extends an agent below it.
+          extends: "acp",
           label: name,
-          command: ["node"],
+          command: [process.execPath, CATALOG_AGENT, "1"],
           models: [{ id: `${id}-model`, label: `${name} model`, isDefault: true }],
         },
       ]),

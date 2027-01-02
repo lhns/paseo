@@ -11,6 +11,7 @@ import { settingsStyles } from "@/styles/settings";
 import { buildProviderDefinitions } from "@/utils/provider-definitions";
 import { useCanAddProvider, type AddProvider } from "./add-provider-action";
 import { AddProviderSheet } from "./add-provider-sheet";
+import { arrangeProviderList, type ArrangedRow, type ListedRow } from "./list-arrangement";
 import type { ProviderEntry } from "./provider-config";
 import { useProviderDetail } from "./provider-detail";
 import { ProviderGlyph } from "./provider-glyph";
@@ -57,18 +58,22 @@ export function ProviderList({
   );
   const { entries, isLoading } = useProvidersSnapshot(serverId);
   const listed = useMemo(() => readListedProviders(entries), [entries]);
-  const { rows, canReorder, reorder } = useProviderOrder(serverId, listed);
+  const { rows: ordered, canReorder, reorder } = useProviderOrder(serverId, listed);
+  const rows = useMemo(() => arrangeProviderList(ordered), [ordered]);
+  // An account dropped elsewhere goes back below its agent, and an agent takes its accounts along.
   const handleReorder = useCallback(
-    (next: ListedRow[]) => reorder(next.map((row) => row.id)),
+    (next: ArrangedRow[]) => reorder(arrangeProviderList(next).map((row) => row.id)),
     [reorder],
   );
   const renderProvider = useCallback(
-    ({ item, isDragging }: SortableListRenderItemInfo<ListedRow>) => (
+    ({ item, isDragging }: SortableListRenderItemInfo<ArrangedRow>) => (
       <View style={settingsStyles.rowBorder}>
         <ListedProvider
           serverId={serverId}
           entry={item.entry}
+          name={item.name}
           label={item.label}
+          nested={item.nested}
           selected={selectedProviderId === item.id}
           reorderable={canReorder}
           dragging={isDragging}
@@ -125,12 +130,6 @@ export function ProviderList({
   );
 }
 
-interface ListedRow {
-  id: string;
-  label: string;
-  entry: ProviderEntry;
-}
-
 /** The providers the list shows, in the host's order. */
 function readListedProviders(entries: ProviderEntry[] | undefined): ListedRow[] {
   return buildProviderDefinitions(entries).flatMap(({ id, label }) => {
@@ -143,7 +142,9 @@ function readListedProviders(entries: ProviderEntry[] | undefined): ListedRow[] 
 function ListedProvider({
   serverId,
   entry,
+  name,
   label,
+  nested,
   selected,
   reorderable,
   dragging,
@@ -152,7 +153,9 @@ function ListedProvider({
 }: {
   serverId: string;
   entry: ProviderEntry;
+  name: string;
   label: string;
+  nested: boolean;
   selected: boolean;
   reorderable: boolean;
   dragging: boolean;
@@ -195,7 +198,9 @@ function ListedProvider({
     <>
       <ProviderRow
         provider={entry.provider}
-        label={label}
+        label={name}
+        accessibleName={label}
+        nested={nested}
         icon={icon}
         summary={readRowSummary(entry, detail.installation)}
         checking={detail.checking}

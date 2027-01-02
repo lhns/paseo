@@ -1,6 +1,8 @@
 import type { TFunction } from "i18next";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
 import {
   SettingsItemRow,
   type SettingsRowHeaderMenu,
@@ -13,6 +15,10 @@ import type { RowSummary } from "./row-summary";
 export interface ProviderRowProps {
   provider: string;
   label: string;
+  /** Names the row to assistive tech where `label` alone doesn't, such as an account's. */
+  accessibleName?: string;
+  /** Drawn below another row's provider, set in from it. */
+  nested?: boolean;
   icon: ReactNode;
   summary: RowSummary;
   /** Null when the provider cannot be turned on or off. */
@@ -38,6 +44,8 @@ export interface ProviderRowProps {
 export function ProviderRow({
   provider,
   label,
+  accessibleName = label,
+  nested = false,
   icon,
   summary,
   enabled,
@@ -61,20 +69,20 @@ export function ProviderRow({
         value={enabled}
         onValueChange={onToggle}
         disabled={busy}
-        accessibilityLabel={t("settings.providers.enableProvider", { name: label })}
+        accessibilityLabel={t("settings.providers.enableProvider", { name: accessibleName })}
       />
     ),
-    [busy, enabled, label, onToggle, t],
+    [accessibleName, busy, enabled, onToggle, t],
   );
   const handle = useMemo(
     () =>
       reorder && {
-        label: t("settings.providers.reorderProvider", { name: label }),
+        label: t("settings.providers.reorderProvider", { name: accessibleName }),
         dragging: reorder.dragging,
       },
-    [label, reorder, t],
+    [accessibleName, reorder, t],
   );
-  return (
+  const row = (
     <SettingsItemRow
       leading={icon}
       label={label}
@@ -83,12 +91,13 @@ export function ProviderRow({
       control={toggle}
       menu={menu}
       handle={handle}
-      accessibilityLabel={t("settings.providers.providerDetails", { name: label })}
+      accessibilityLabel={t("settings.providers.providerDetails", { name: accessibleName })}
       onPress={handleOpen}
       selected={selected}
       testID={`provider-row-${provider}`}
     />
   );
+  return nested ? <View style={styles.nested}>{row}</View> : row;
 }
 
 function describeRowSummary(
@@ -135,3 +144,9 @@ function describeRowSummary(
       return describeBlocker(summary, t);
   }
 }
+
+const styles = StyleSheet.create((theme) => ({
+  nested: {
+    paddingLeft: theme.spacing[6],
+  },
+}));
