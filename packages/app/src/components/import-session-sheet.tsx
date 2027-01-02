@@ -31,6 +31,7 @@ import { useHostFeature } from "@/runtime/host-features";
 import { useHosts } from "@/runtime/host-runtime";
 import {
   aggregateSessionEntries,
+  listEachSessionOnce,
   ALL_FILTER_VALUE,
   buildProviderLabelMap,
   collectProviderErrorRows,
@@ -575,9 +576,18 @@ export function ImportSessionSheet({
   const queries = useHostQueries(queriesConfig);
 
   const aggregatedEntries = useMemo(() => aggregateSessionEntries(queries), [queries]);
+  const agentOfAccount = useMemo(
+    () =>
+      new Map(
+        (snapshotEntries ?? []).flatMap((entry) =>
+          entry.extends ? [[entry.provider, entry.extends] as const] : [],
+        ),
+      ),
+    [snapshotEntries],
+  );
   const totalAlreadyImportedCount = useMemo(
-    () => sumFilteredAlreadyImportedCount(queries),
-    [queries],
+    () => sumFilteredAlreadyImportedCount(queries, providersToFetch ?? [], agentOfAccount),
+    [agentOfAccount, providersToFetch, queries],
   );
 
   const filterProviders = useMemo(() => [...(providersToFetch ?? [])].sort(), [providersToFetch]);
@@ -594,9 +604,11 @@ export function ImportSessionSheet({
   }, [visible, filterProviders, selectedProvider]);
 
   const visibleEntries = useMemo(() => {
-    if (selectedProvider === ALL_FILTER_VALUE) return aggregatedEntries;
+    if (selectedProvider === ALL_FILTER_VALUE) {
+      return listEachSessionOnce(aggregatedEntries, agentOfAccount);
+    }
     return aggregatedEntries.filter((entry) => entry.providerId === selectedProvider);
-  }, [aggregatedEntries, selectedProvider]);
+  }, [agentOfAccount, aggregatedEntries, selectedProvider]);
 
   const projectServerIds = useMemo(() => (serverId ? [serverId] : []), [serverId]);
   const hostProjects = useHostProjects(projectServerIds);
