@@ -251,7 +251,12 @@ export function AgentSettingsDrawer({
       case "home":
         // Changes apply as they are made: this only closes.
         return (
-          <Button style={styles.done} onPress={close} testID="agent-settings-done">
+          <Button
+            variant="default"
+            style={styles.done}
+            onPress={close}
+            testID="agent-settings-done"
+          >
             {t("settings.shortcuts.actions.done")}
           </Button>
         );
