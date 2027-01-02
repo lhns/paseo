@@ -144,6 +144,26 @@ describe("aggregateSessionEntries", () => {
     expect(result.map((e) => e.providerHandleId)).toEqual(["thread-1", "thread-2"]);
   });
 
+  it("doesn't show the summary a switched chat starts with as something that was said", () => {
+    const summary = "<chat-history-summary>\nProvider: Claude";
+    const result = aggregateSessionEntries([
+      settled({
+        entries: [
+          entry({ providerHandleId: "only", title: summary, firstPromptPreview: summary }),
+          entry({
+            providerHandleId: "went-on",
+            title: summary,
+            firstPromptPreview: summary,
+            lastPromptPreview: "Go on",
+          }),
+        ],
+      }),
+    ]);
+    expect(result).toMatchObject([
+      { providerHandleId: "went-on", title: "Go on", firstPromptPreview: null },
+    ]);
+  });
+
   it("sorts collected entries by lastActivityAt descending", () => {
     const result = aggregateSessionEntries([
       settled({
