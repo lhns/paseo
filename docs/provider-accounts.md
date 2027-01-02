@@ -55,4 +55,4 @@ Deleting an account, in Accounts or in Providers, closes its running agents, whi
 
 ## Compatibility
 
-`server_info.features.providerAccounts` gates all of it. A host without it shows no Accounts page and the picker and chat of before. Only `provider.account.list` needs `daemon.read`; the rest needs `daemon.manage`, which a collaborator lacks.
+`server_info.features.providerAccounts` gates all of it. A host without it shows no Accounts page and the picker and chat of before. So does one in `useAccountsElsewhereStore`, for a client that has another place for its accounts; nothing in Paseo itself sets that. Only `provider.account.list` needs `daemon.read`; the rest needs `daemon.manage`, which a collaborator lacks.

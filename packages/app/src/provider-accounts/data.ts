@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { create } from "zustand";
 import type { ProviderAccount, ProviderAccountError } from "@getpaseo/protocol/provider-accounts";
 import { useHostQuery } from "@/data/host-query";
 import { useHostFeature } from "@/runtime/host-features";
@@ -35,9 +36,21 @@ export function useAccountErrorText(): (error: unknown) => string {
   );
 }
 
+/** The hosts whose accounts are kept elsewhere, such as by a plugin with a page of its own. */
+export const useAccountsElsewhereStore = create<{ serverIds: ReadonlySet<string> }>(() => ({
+  serverIds: new Set(),
+}));
+
+/** Whether the host keeps accounts that the app shows. */
+export function useKeepsAccounts(serverId: string | null): boolean {
+  const supported = useHostFeature(serverId, "providerAccounts");
+  const elsewhere = useAccountsElsewhereStore((state) => state.serverIds.has(serverId ?? ""));
+  return supported && !elsewhere;
+}
+
 /** Whether accounts can be managed here: an older host can't, and a client may not be allowed. */
 export function useCanManageAccounts(serverId: string | null): boolean {
-  const supported = useHostFeature(serverId, "providerAccounts");
+  const supported = useKeepsAccounts(serverId);
   const allowed = useSessionStore((state) => {
     const permissions = state.sessions[serverId ?? ""]?.serverInfo?.permissions;
     return !permissions || permissions.includes("daemon.manage");
@@ -59,7 +72,7 @@ const NONE: readonly string[] = [];
 
 /** The host's accounts and whether each is signed in. */
 export function useProviderAccounts(serverId: string | null): ProviderAccountsRead {
-  const supported = useHostFeature(serverId, "providerAccounts");
+  const supported = useKeepsAccounts(serverId);
   const queryClient = useQueryClient();
   const query = useHostQuery({
     serverId,

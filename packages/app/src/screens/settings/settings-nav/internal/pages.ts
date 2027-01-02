@@ -22,6 +22,7 @@ import UserRound from "lucide-react-native/icons/user-round";
 import { lucideIcon } from "@/components/ui/icon";
 import { useHardwareKeyboardPresent } from "@/keyboard";
 import { isAppPageAvailable } from "@/navigation/settings-presentation/settings-place";
+import { useKeepsAccounts } from "@/provider-accounts";
 import { useHostFeature } from "@/runtime/host-features";
 import { builtinSidebarNavIcon } from "@/sidebar-nav";
 import type { HostSectionSlug, SettingsSectionSlug } from "@/utils/host-routes";
@@ -109,9 +110,8 @@ export function useAppPages(): readonly NavPage<SettingsSectionSlug>[] {
 
 export function useDaemonPages(serverId: string): readonly NavPage<HostSectionSlug>[] {
   const supportsMcpServer = useHostFeature(serverId, "mcpServer");
-  const supportsAccounts = useHostFeature(serverId, "providerAccounts");
+  const keepsAccounts = useKeepsAccounts(serverId);
   return DAEMON_PAGES.filter(
-    ({ id }) =>
-      (id !== "mcp-server" || supportsMcpServer) && (id !== "accounts" || supportsAccounts),
+    ({ id }) => (id !== "mcp-server" || supportsMcpServer) && (id !== "accounts" || keepsAccounts),
   );
 }
