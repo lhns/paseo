@@ -144,8 +144,11 @@ export function SidebarGroupNewWorkspaceButton({
   onPress,
   visible,
   testID,
+  tooltip,
 }: {
   accessibilityLabel: string;
+  /** What the tooltip says, if not just "New workspace". */
+  tooltip?: string;
   onPress: () => void;
   visible: boolean;
   testID: string;
@@ -196,7 +199,7 @@ export function SidebarGroupNewWorkspaceButton({
         <TooltipContent side="bottom" align="center" offset={8}>
           <View style={newWorkspaceStyles.tooltipRow}>
             <Text style={newWorkspaceStyles.tooltipText}>
-              {t("sidebar.workspace.actions.newWorkspace")}
+              {tooltip ?? t("sidebar.workspace.actions.newWorkspace")}
             </Text>
           </View>
         </TooltipContent>

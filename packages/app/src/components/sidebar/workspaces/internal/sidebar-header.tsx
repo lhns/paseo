@@ -541,6 +541,7 @@ function GroupHeaderBody({
               accessibilityLabel={createAccessibilityLabel}
               onPress={handleCreate}
               visible={inProject || isHovered || revealsWithoutHover}
+              tooltip={inProject ? createAccessibilityLabel : undefined}
               testID={create.testID}
             />
           ) : null}
