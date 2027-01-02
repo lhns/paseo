@@ -1,4 +1,5 @@
 import { ChatFind, ChatFindExpansion } from "@/agent-stream/chat-find";
+import { ChatSignInNotice } from "@/provider-accounts";
 import { permissionRequestTitle } from "@/agent-stream/permission-title";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { useRetainedValue } from "@/hooks/use-retained-value";
@@ -931,17 +932,24 @@ const AgentStreamViewComponent = forwardRef<AgentStreamViewHandle, AgentStreamVi
         return renderWithFileLinks(
           <ChatFindExpansion messageId={getStreamItemMessageId(item)}>
             {(renderFullContent) => (
-              <AssistantMessage
-                renderFullContent={renderFullContent}
-                occurrenceKey={createAssistantImageOccurrenceKey({ agentId, itemId: item.id })}
-                message={item.text}
-                timestamp={item.timestamp.getTime()}
-                workspaceRoot={workspaceRoot}
+              <ChatSignInNotice
                 serverId={resolvedServerId}
-                client={client}
-                spacing={layoutItem.assistantSpacing}
-                phase={layoutItem.phase}
-              />
+                agentId={agentId}
+                itemId={item.id}
+                text={item.text}
+              >
+                <AssistantMessage
+                  renderFullContent={renderFullContent}
+                  occurrenceKey={createAssistantImageOccurrenceKey({ agentId, itemId: item.id })}
+                  message={item.text}
+                  timestamp={item.timestamp.getTime()}
+                  workspaceRoot={workspaceRoot}
+                  serverId={resolvedServerId}
+                  client={client}
+                  spacing={layoutItem.assistantSpacing}
+                  phase={layoutItem.phase}
+                />
+              </ChatSignInNotice>
             )}
           </ChatFindExpansion>,
         );
