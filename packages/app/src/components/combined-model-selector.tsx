@@ -214,6 +214,7 @@ function CompactCombinedModelSelector({
   const [isOpen, setIsOpen] = useState(false);
   const labels = useSelectedModelLabels({ providers, selectedProvider, selectedModel, isLoading });
   const page = useMobileModelPage({
+    serverId,
     providers,
     profiles: profiles?.rows ?? null,
     canCreateProfile: Boolean(onEditProfiles),
@@ -348,6 +349,7 @@ function CompactCombinedModelSelector({
           serverId={serverId}
           profiles={profiles?.rows ?? null}
           actions={pickerActions}
+          onClose={handleClose}
         />
       </AdaptiveModalSheet>
     </>

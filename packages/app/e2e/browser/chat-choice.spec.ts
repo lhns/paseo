@@ -3,6 +3,11 @@ import { openModelPicker } from "../support/helpers/agent-profiles";
 import { expectComposerVisible } from "../support/helpers/composer";
 import { clickNewChat, gotoWorkspace } from "../support/helpers/launcher";
 import { seedMockAgentWorkspace } from "../support/helpers/mock-agent";
+import { vendorCliDaemon } from "../support/helpers/vendor-cli";
+
+// The picker lists no models of an agent nobody is signed in to.
+const vendor = vendorCliDaemon({ signedIn: true });
+test.use({ e2eDaemonConfig: vendor.config, e2eDaemonEnvironment: vendor.environment });
 
 test("an agent chosen inside a chat is what the next new tab starts with", async ({ page }) => {
   const chat = await seedMockAgentWorkspace({ repoPrefix: "chat-agent-", title: "Choice" });

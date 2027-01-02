@@ -6,13 +6,18 @@ import { clickNewChat, gotoWorkspace } from "../support/helpers/launcher";
 import { seedMockAgentWorkspace } from "../support/helpers/mock-agent";
 import { getServerId } from "../support/helpers/server-id";
 import { openSettingsHost, openSettingsHostSection } from "../support/helpers/settings";
+import { vendorCliDaemon } from "../support/helpers/vendor-cli";
+
+const vendor = vendorCliDaemon({ signedIn: true });
 
 /** Claude with two further entries that extend it, as in docs/custom-providers.md. */
 test.use({
+  e2eDaemonEnvironment: vendor.environment,
   e2eDaemonConfig: {
     version: 1,
     agents: {
       providers: {
+        claude: vendor.config.agents.providers.claude,
         "claude-work": { extends: "claude", label: "Claude (Work)" },
         "claude-private": { extends: "claude", label: "Claude (Private)" },
         codex: { enabled: false },

@@ -102,6 +102,10 @@ export function openProjectSettings(
   openSettingsItem(buildProjectSettingsRoute(serverId, projectId), { projectId }, options);
 }
 
+export function openAccountsSettings(serverId: string): void {
+  router.push(buildSettingsHostSectionRoute(serverId, "accounts"));
+}
+
 export function openProviderSettings(
   serverId: string,
   providerId: string,
