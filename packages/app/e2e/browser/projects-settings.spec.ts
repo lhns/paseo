@@ -51,6 +51,7 @@ import {
   expectCompactHostPages,
   openCompactSettings,
   openCompactSettingsHost,
+  openSettingsHostSection,
 } from "../support/helpers/settings";
 import { addProjectFlowInput, openAddProjectFlow } from "../support/helpers/add-project-flow";
 import { createTempGitRepo } from "../support/helpers/workspace";
@@ -341,7 +342,7 @@ test.describe("Projects settings — compact navigation", () => {
     await gotoAppShell(page);
     await openCompactSettings(page, buildNewWorkspaceRoute({ serverId: getServerId() }));
     await openCompactSettingsHost(page, getServerId());
-    await page.getByRole("button", { name: "Projects", exact: true }).click();
+    await openSettingsHostSection(page, getServerId(), "projects");
     await expect(page).toHaveURL(buildProjectsSettingsRoute(getServerId()));
 
     await openProjectSettings(page, editableProject.name);
@@ -372,7 +373,7 @@ test.describe("Projects settings — compact navigation", () => {
     await gotoAppShell(page);
     await openCompactSettings(page, buildNewWorkspaceRoute({ serverId: getServerId() }));
     await openCompactSettingsHost(page, getServerId());
-    await page.getByRole("button", { name: "Projects", exact: true }).click();
+    await openSettingsHostSection(page, getServerId(), "projects");
     await expect(page).toHaveURL(buildProjectsSettingsRoute(getServerId()));
 
     await openProjectSettings(page, editableProject.name);

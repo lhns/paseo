@@ -3,7 +3,7 @@ import React, { type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Dimensions, Text } from "react-native";
 import type { EdgeInsets } from "react-native-safe-area-context";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { CompactHeader } from "@/components/headers/compact-header";
 import {
@@ -27,6 +27,7 @@ import { LeadingShellFixture } from "@/shell-layout/testing";
 import type { ShellIntent } from "@/shell-layout/types";
 import { usePanelStore } from "@/stores/panel-store";
 import { useSessionStore, type WorkspaceDescriptor } from "@/stores/session-store";
+import { useSidebarViewStore } from "@/stores/sidebar-view-store";
 import { seedSessionWorkspaces } from "@/test/seed-session";
 import type { HostProfile } from "@/types/host-connection";
 
@@ -93,6 +94,9 @@ const DUO_INSETS: EdgeInsets = { top: 26, right: 0, bottom: 26, left: 0 };
 
 const mounted: (() => void)[] = [];
 const initialPanelState = usePanelStore.getState();
+
+// The top bar has its '+' only where projects, each with their own, don't group the list.
+beforeEach(() => useSidebarViewStore.setState({ groupMode: "status" }));
 
 afterEach(() => {
   for (const unmount of mounted.splice(0)) unmount();

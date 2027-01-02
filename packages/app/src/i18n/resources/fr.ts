@@ -1601,6 +1601,7 @@ export const fr: TranslationResources = {
     sections: {
       search: "Recherche",
       schedules: "Planifications",
+      projects: "Projets",
     },
     worktreeSetup: {
       title: "Configurer les scripts de worktree",

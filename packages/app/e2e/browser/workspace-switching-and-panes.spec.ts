@@ -485,7 +485,7 @@ test.describe("Switching between workspaces", () => {
       await enterFocusMode(page);
       await exitFocusModeFromCompactHeader(page);
       await expect(exitFocusMode).toHaveCount(0);
-      await expect(page.getByTestId("sidebar-global-new-workspace")).toBeVisible();
+      await expect(page.getByTestId("sidebar-search")).toBeVisible();
     });
 
     await test.step("a sidebar shortcut exits focus mode and runs its action", async () => {

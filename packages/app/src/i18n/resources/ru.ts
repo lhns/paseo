@@ -1611,6 +1611,7 @@ export const ru: TranslationResources = {
     sections: {
       search: "Поиск",
       schedules: "Расписания",
+      projects: "Проекты",
     },
     worktreeSetup: {
       title: "Настроить скрипты worktree",

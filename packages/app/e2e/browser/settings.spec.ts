@@ -1597,7 +1597,7 @@ test.describe("Settings i18n", () => {
 
     await gotoAppShell(page);
     const workspacesTitle = page.getByTestId("sidebar-workspaces-section-header-title");
-    await expect(workspacesTitle).toHaveText("Workspaces", { timeout: 30_000 });
+    await expect(workspacesTitle).toHaveText("Projects", { timeout: 30_000 });
 
     await test.step("French translates the sidebar Workspaces header and tooltip", async () => {
       await openSettings(page);
@@ -1607,7 +1607,7 @@ test.describe("Settings i18n", () => {
       await expect(page.getByRole("navigation", { name: "Paramètres" })).toBeVisible();
 
       await gotoAppShell(page);
-      await expect(workspacesTitle).toHaveText("Espaces de travail", { timeout: 30_000 });
+      await expect(workspacesTitle).toHaveText("Projets", { timeout: 30_000 });
       const displayPreferences = page.getByLabel("Préférences d’affichage", { exact: true });
       await expect(displayPreferences).toBeVisible();
       await displayPreferences.hover();

@@ -929,9 +929,6 @@ async function runModelBJourney(page: Page): Promise<void> {
         await expect(projectNewWorktreeIcon(page, nonGitProject.projectKey)).toBeVisible({
           timeout: 30_000,
         });
-        await expect(page.getByTestId("sidebar-global-new-workspace")).toBeVisible({
-          timeout: 30_000,
-        });
       });
 
       await test.step("no tab, agent, or terminal ever renders as a sidebar row", async () => {

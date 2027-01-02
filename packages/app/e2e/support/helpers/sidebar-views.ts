@@ -129,7 +129,7 @@ function sidebarViews(
       }),
     ).toBeVisible();
     await expect(builtinRow()).toHaveCount(0);
-    await expect(visibleTestId(page, "sidebar-global-new-workspace")).toBeVisible();
+    await expect(visibleTestId(page, "sidebar-search")).toBeVisible();
     await expect(visibleTestId(page, "sidebar-settings")).toBeVisible();
   }
   return {

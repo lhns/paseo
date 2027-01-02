@@ -207,8 +207,19 @@ export async function openNewWorkspaceComposer(
 }
 
 export async function openGlobalNewWorkspaceComposer(page: Page): Promise<void> {
-  // The shell keeps a hidden copy of the other layout's sidebar mounted.
-  await page.locator('[data-testid="sidebar-global-new-workspace"]:visible').first().click();
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    // The shell keeps a hidden copy of the other layout's sidebar mounted.
+    await page.locator('[data-testid="sidebar-global-new-workspace"]:visible').first().click();
+  } else if (!new URL(page.url()).pathname.endsWith("/new")) {
+    // Grouped by project, the desktop sidebar has no button for this: each project has its own.
+    // On the screen itself the shortcut would open the project picker.
+    const isMac = await page.evaluate(
+      () =>
+        (window as unknown as { paseoDesktop?: { platform?: string } }).paseoDesktop?.platform ===
+        "darwin",
+    );
+    await page.keyboard.press(isMac ? "Meta+n" : "ControlOrMeta+n");
+  }
 
   await expect(page).toHaveURL(/\/new(?:\?.*)?$/, {
     timeout: 30_000,

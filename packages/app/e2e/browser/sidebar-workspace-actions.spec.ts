@@ -1394,15 +1394,15 @@ async function runHalfScreenDesktopJourney(page: Page, workspace: SeededWorkspac
   await gotoAppShell(page);
 
   await test.step("keeps pinned sidebar without backdrop and toggles visibility via menu button", async () => {
-    await expect(page.getByTestId("sidebar-global-new-workspace")).toBeVisible();
+    await expect(page.getByTestId("sidebar-search")).toBeVisible();
     await expect(page.getByTestId("agent-list-backdrop")).not.toBeVisible();
 
     const menuToggle = page.getByTestId("menu-button");
     await expect(menuToggle.locator("svg").first()).toBeVisible();
     await menuToggle.click();
-    await expect(page.getByTestId("sidebar-global-new-workspace")).not.toBeVisible();
+    await expect(page.getByTestId("sidebar-search")).not.toBeVisible();
     await menuToggle.click();
-    await expect(page.getByTestId("sidebar-global-new-workspace")).toBeVisible();
+    await expect(page.getByTestId("sidebar-search")).toBeVisible();
   });
 
   await test.step("yields app navigation to Explorer and restores it when Explorer closes", async () => {
@@ -1413,7 +1413,7 @@ async function runHalfScreenDesktopJourney(page: Page, workspace: SeededWorkspac
     const explorerToggle = page.getByTestId("workspace-explorer-toggle").first();
     await expect(page.getByTestId("workspace-tab-files").filter({ visible: true })).toBeVisible();
     await expect(explorerToggle).toHaveAccessibleName("Close Explorer sidebar");
-    await expect(page.getByTestId("sidebar-global-new-workspace")).not.toBeVisible();
+    await expect(page.getByTestId("sidebar-search")).not.toBeVisible();
     await expect(page.getByTestId("workspace-explorer-sidebar")).toBeVisible();
     await expect(
       page
@@ -1428,7 +1428,7 @@ async function runHalfScreenDesktopJourney(page: Page, workspace: SeededWorkspac
     await explorerToggle.click();
     await expect(page.getByTestId("workspace-tab-files").filter({ visible: true })).toHaveCount(0);
     await expect(explorerToggle).toHaveAccessibleName("Open Explorer sidebar");
-    await expect(page.getByTestId("sidebar-global-new-workspace")).toBeVisible();
+    await expect(page.getByTestId("sidebar-search")).toBeVisible();
   });
 
   await test.step("keeps sidebar scroll position across close and reopen and closes hover card on scroll", async () => {
@@ -1461,9 +1461,9 @@ async function runHalfScreenDesktopJourney(page: Page, workspace: SeededWorkspac
     expect(scrollTop).toBe(160);
 
     await page.getByTestId("menu-button").click();
-    await expect(page.getByTestId("sidebar-global-new-workspace")).not.toBeVisible();
+    await expect(page.getByTestId("sidebar-search")).not.toBeVisible();
     await page.getByTestId("menu-button").click();
-    await expect(page.getByTestId("sidebar-global-new-workspace")).toBeVisible();
+    await expect(page.getByTestId("sidebar-search")).toBeVisible();
     await expect(sidebarScroll).toHaveJSProperty("scrollTop", scrollTop);
 
     await movePointerAwayFromWorkspaceHoverCard(page);

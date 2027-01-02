@@ -653,6 +653,8 @@ export function DesktopSidebarTopChrome({
     setCommandCenterOpen(true);
   }, [setCommandCenterOpen]);
   const handleNewWorkspace = useOpenNewWorkspace(closeSidebar);
+  // Grouped by project, each project's row has its own '+'; here it reads as "add project".
+  const byProject = useSidebarViewStore((state) => state.groupMode === "project");
   const showSidebarToggle = !hasTopLeftWindowControls && (isDocked || active);
 
   // `sidebarSurfaceStyle` already applies `leading.insets.top`, so only the overhang top-guard
@@ -678,13 +680,15 @@ export function DesktopSidebarTopChrome({
         icon={builtinSidebarNavIcon("search")}
         shortcutKeys={searchKeys}
       />
-      <TopBarIconButton
-        onPress={handleNewWorkspace}
-        testID="sidebar-global-new-workspace"
-        label={newWorkspaceLabel}
-        icon={builtinSidebarNavIcon("new-workspace")}
-        shortcutKeys={newWorkspaceKeys}
-      />
+      {byProject ? null : (
+        <TopBarIconButton
+          onPress={handleNewWorkspace}
+          testID="sidebar-global-new-workspace"
+          label={newWorkspaceLabel}
+          icon={builtinSidebarNavIcon("new-workspace")}
+          shortcutKeys={newWorkspaceKeys}
+        />
+      )}
     </>
   );
 

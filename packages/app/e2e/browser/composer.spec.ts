@@ -2108,8 +2108,7 @@ test.describe("Composer autocomplete, mentions, and recall", () => {
       await openAgentRoute(page, first);
       await expectComposerVisible(page, { timeout: 30_000 });
 
-      await page.getByTestId("sidebar-global-new-workspace").first().click();
-      await page.waitForURL((url) => url.pathname === "/new", { timeout: 30_000 });
+      await openGlobalNewWorkspaceComposer(page);
       await switchWorkspaceViaSidebar({ page, serverId, workspaceId: second.workspaceId });
       await expectComposerVisible(page, { timeout: 30_000 });
       await expectSingleCurrentWorkspaceDeckEntry(page, {
@@ -2139,8 +2138,7 @@ test.describe("Composer autocomplete, mentions, and recall", () => {
         workspaceId: third.workspaceId,
       });
 
-      await page.getByTestId("sidebar-global-new-workspace").first().click();
-      await page.waitForURL((url) => url.pathname === "/new", { timeout: 30_000 });
+      await openGlobalNewWorkspaceComposer(page);
       await switchWorkspaceViaSidebar({ page, serverId, workspaceId: first.workspaceId });
       await expectComposerVisible(page, { timeout: 30_000 });
       await expectSingleCurrentWorkspaceDeckEntry(page, {

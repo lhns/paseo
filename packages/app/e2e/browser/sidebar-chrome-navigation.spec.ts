@@ -435,9 +435,7 @@ test.describe("Sidebar chrome, help, and settings", () => {
     await test.step("developer toasts do not block concurrent sidebar layout checks", async () => {
       await showDeveloperToast(page);
       await expect(page.locator('[data-testid="sidebar-search"]:visible')).toBeVisible();
-      await expect(
-        page.locator('[data-testid="sidebar-global-new-workspace"]:visible'),
-      ).toBeVisible();
+      await expect(page.getByTestId("sidebar-global-new-workspace")).toHaveCount(0);
       await expectFooterIconRow(page, { usageIcon: false });
       await expect(page.locator("#error-toast")).toBeHidden();
     });
@@ -545,9 +543,7 @@ test.describe("Sidebar chrome, help, and settings", () => {
       timeout: 30_000,
     });
     await expect(page.locator('[data-testid="sidebar-search"]:visible')).toBeVisible();
-    await expect(
-      page.locator('[data-testid="sidebar-global-new-workspace"]:visible'),
-    ).toBeVisible();
+    await expect(page.getByTestId("sidebar-global-new-workspace")).toHaveCount(0);
     await expect(page.locator('[data-testid="sidebar-schedules"]:visible')).toBeVisible();
     await expect(page.locator('[data-testid="sidebar-nav-drag-strip"]:visible')).toHaveCount(0);
     await expect(page.locator('[data-testid="sidebar-nav-separator"]:visible')).toHaveCount(0);

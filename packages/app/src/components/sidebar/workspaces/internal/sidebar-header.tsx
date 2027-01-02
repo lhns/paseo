@@ -501,6 +501,8 @@ function GroupHeaderBody({
     header.chevron === "trailing" || (header.chevron === "adaptive" && !isTouchSizing);
   const hasTrailingActions = create !== null || showTrailingChevron;
 
+  // A project's '+' is how its workspaces are made, so it always shows.
+  const inProject = create?.kind === "inProject";
   let createAccessibilityLabel = "";
   if (create) {
     createAccessibilityLabel =
@@ -538,7 +540,7 @@ function GroupHeaderBody({
             <SidebarGroupNewWorkspaceButton
               accessibilityLabel={createAccessibilityLabel}
               onPress={handleCreate}
-              visible={isHovered || revealsWithoutHover}
+              visible={inProject || isHovered || revealsWithoutHover}
               testID={create.testID}
             />
           ) : null}

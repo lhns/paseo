@@ -1754,10 +1754,10 @@ test("sidebar showcase, grouped bot rows, dynamic observations, and phone layout
       await expect(page.getByText("Plugin failed", { exact: false })).toHaveCount(0);
 
       await page.keyboard.press("ControlOrMeta+b");
-      await expect(page.getByTestId("sidebar-global-new-workspace")).not.toBeVisible();
+      await expect(page.getByTestId("sidebar-search")).not.toBeVisible();
       await expect(visibleTestId(page, "menu-button")).toBeVisible();
       await visibleTestId(page, "menu-button").click();
-      await expect(page.getByTestId("sidebar-global-new-workspace")).toBeVisible();
+      await expect(page.getByTestId("sidebar-search")).toBeVisible();
       await closeScreen(page);
     });
 
@@ -1832,15 +1832,9 @@ test("sidebar showcase, grouped bot rows, dynamic observations, and phone layout
       await expectSubscriptionReleased(released, second);
     });
 
-    await test.step("top bar New workspace button advertises its shortcut and opens /new", async () => {
-      const newWorkspace = visibleTestId(page, "sidebar-global-new-workspace");
-      await newWorkspace.hover();
-      await expect(
-        page.getByTestId("sidebar-global-new-workspace-tooltip").getByText("Ctrl+N", {
-          exact: true,
-        }),
-      ).toBeVisible();
-      await newWorkspace.click();
+    await test.step("the shortcut opens /new where each project has its own button instead", async () => {
+      await expect(page.getByTestId("sidebar-global-new-workspace")).toHaveCount(0);
+      await page.keyboard.press("ControlOrMeta+n");
       await expect(page).toHaveURL(/\/new(\?|$)/);
     });
 
@@ -2039,7 +2033,6 @@ test("restored plugin screen waits for catalog and legacy sidebar routes keep or
     const entryIcon = await entryIconLocator.innerHTML();
     await expect(headerRow(page, LEGACY_PLUGIN_ID, "hidden")).toHaveCount(0);
     await expectPhoneListOrder(page, [
-      "sidebar-global-new-workspace",
       `plugin-sidebar-${LEGACY_PLUGIN_ID}-entry`,
       `plugin-sidebar-${SHOWCASE_PLUGIN_ID}-deploys`,
     ]);
