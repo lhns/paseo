@@ -1,4 +1,5 @@
 import type { ProviderSnapshotEntry } from "@getpaseo/protocol/agent-types";
+import type { ProviderAccount as WireProviderAccount } from "@getpaseo/protocol/provider-accounts";
 import { AGENT_PROVIDER_DEFINITIONS } from "@getpaseo/protocol/provider-manifest";
 import { i18n } from "@/i18n/i18next";
 import type {
@@ -171,4 +172,25 @@ export function selectedAccountName(
     listsEntry(provider, selectedProvider),
   );
   return agent?.accounts?.find((account) => account.provider.id === selectedProvider)?.name ?? null;
+}
+
+/**
+ * For each account that is known to be signed out, the one a new chat of its agent starts with
+ * instead: the agent's own, else the first in the list. One the host can't tell about counts as
+ * signed in. Without such an account there is no entry.
+ */
+export function replaceSignedOutAccounts(
+  accounts: readonly WireProviderAccount[],
+  canStart: (accountId: string) => boolean,
+): ReadonlyMap<string, string> {
+  const replacements = new Map<string, string>();
+  for (const { id, agent, signedIn } of accounts) {
+    if (signedIn !== false) continue;
+    const usable = accounts.filter(
+      (other) => other.agent === agent && other.signedIn !== false && canStart(other.id),
+    );
+    const next = usable.find((other) => other.id === agent) ?? usable[0];
+    if (next) replacements.set(id, next.id);
+  }
+  return replacements;
 }

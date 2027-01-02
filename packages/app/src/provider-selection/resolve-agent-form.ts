@@ -80,6 +80,8 @@ interface AgentFormInputs {
   preferences: FormPreferences | null;
   providerModelsByProvider: ProviderModelsByProvider;
   allowedProviderMap: Map<AgentProvider, AgentProviderDefinition>;
+  /** What to start with instead of an account that is signed out. */
+  signedOutReplacements?: ReadonlyMap<AgentProvider, AgentProvider>;
 }
 
 export type AgentFormAction =
@@ -642,7 +644,46 @@ function receiveInputs(
   }
   if (!active || action.isPreferencesLoading || !action.serverId || !action.hasSnapshot)
     return next;
-  return completeResolution(next, { ...action, type: "COMPLETE_RESOLUTION" });
+  return leaveSignedOutAccount(
+    completeResolution(next, { ...action, type: "COMPLETE_RESOLUTION" }),
+    action,
+  );
+}
+
+/** The accounts of an agent have its models and modes, so what was chosen stays where it can. */
+function leaveSignedOutAccount(
+  state: AgentFormReducerState,
+  action: AgentFormInputs,
+): AgentFormReducerState {
+  const provider = state.form.provider && action.signedOutReplacements?.get(state.form.provider);
+  if (!provider) return state;
+  const providerModels = action.providerModelsByProvider.get(provider) ?? null;
+  const providerPrefs = action.preferences?.providerPreferences?.[provider];
+  const model =
+    resolveCanonicalModelId(providerModels, state.form.model || providerPrefs?.model || "") ||
+    resolveDefaultModelId(providerModels);
+  const modeId =
+    state.form.modeId ||
+    pickNextModeForProvider({
+      providerDef: action.allowedProviderMap.get(provider),
+      providerPrefs,
+    });
+  const thinkingOptionId = resolveThinkingOptionId({
+    availableModels: providerModels,
+    modelId: model,
+    requestedThinkingOptionId:
+      state.form.thinkingOptionId ||
+      resolvePreferredThinkingOptionId({
+        availableModels: providerModels,
+        providerPrefs,
+        modelId: model,
+      }),
+  });
+  return {
+    ...state,
+    resolution: { status: "completed" },
+    form: { ...state.form, provider, model, modeId, thinkingOptionId },
+  };
 }
 
 export function resolveAgentForm(
