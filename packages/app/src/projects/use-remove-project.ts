@@ -39,6 +39,16 @@ function formatProjectArchiveWarnings(t: TFunction, warnings: readonly WarnedWor
 
 export function formatProjectRemoveConfirmationMessage(
   t: TFunction,
+  input: Parameters<typeof describeRemoval>[1],
+): string {
+  const message = describeRemoval(t, input);
+  const { workspaceCount, activeAgentCount } = input.impact;
+  if (workspaceCount === 0 && activeAgentCount === 0) return message;
+  return `${message}\n\n${t("sidebar.project.confirmations.chatsStayGone")}`;
+}
+
+function describeRemoval(
+  t: TFunction,
   input: {
     projectName: string;
     impact: ProjectRemoveImpact;

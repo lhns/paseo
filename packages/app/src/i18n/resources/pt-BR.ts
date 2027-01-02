@@ -1632,6 +1632,7 @@ export const ptBR: TranslationResources = {
         agentCount_other: "{{count}} agentes",
         runningAgentCount_one: "{{count}} agente em execução",
         runningAgentCount_other: "{{count}} agentes em execução",
+        chatsStayGone: "Adicionar o projeto novamente não traz os chats de volta.",
         removeConfirm: "Remover",
         cancel: "Cancelar",
       },

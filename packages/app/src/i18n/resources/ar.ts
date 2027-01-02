@@ -1676,6 +1676,7 @@ export const ar: TranslationResources = {
         runningAgentCount_few: "{{count}} وكلاء قيد التشغيل",
         runningAgentCount_many: "{{count}} وكيلاً قيد التشغيل",
         runningAgentCount_other: "{{count}} وكيل قيد التشغيل",
+        chatsStayGone: "لن تعود محادثات المشروع عند إضافته مرة أخرى.",
         removeConfirm: "يزيل",
         cancel: "يلغي",
       },

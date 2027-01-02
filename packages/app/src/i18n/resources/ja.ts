@@ -1632,6 +1632,7 @@ export const ja: TranslationResources = {
         agentCount_other: "{{count}}件のエージェント",
         runningAgentCount_one: "実行中のエージェント{{count}}件",
         runningAgentCount_other: "実行中のエージェント{{count}}件",
+        chatsStayGone: "プロジェクトをもう一度追加しても、チャットは元に戻りません。",
         removeConfirm: "削除",
         cancel: "キャンセル",
       },

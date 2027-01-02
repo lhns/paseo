@@ -1621,6 +1621,7 @@ export const zhCN: TranslationResources = {
         agentCount_other: "{{count}} 个智能体",
         runningAgentCount_one: "{{count}} 个正在运行的智能体",
         runningAgentCount_other: "{{count}} 个正在运行的智能体",
+        chatsStayGone: "重新添加该项目不会恢复其中的聊天。",
         removeConfirm: "移除",
         cancel: "取消",
       },

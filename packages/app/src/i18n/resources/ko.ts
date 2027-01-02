@@ -1629,6 +1629,7 @@ export const ko: TranslationResources = {
         agentCount_other: "에이전트 {{count}}개",
         runningAgentCount_one: "실행 중인 에이전트 {{count}}개",
         runningAgentCount_other: "실행 중인 에이전트 {{count}}개",
+        chatsStayGone: "프로젝트를 다시 추가해도 채팅은 돌아오지 않습니다.",
         removeConfirm: "제거",
         cancel: "취소",
       },
