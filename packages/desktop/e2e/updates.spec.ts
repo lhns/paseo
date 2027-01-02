@@ -17,6 +17,7 @@ import {
   expectReadyUpdateCheckResult,
   clickInstallUpdate,
   expectInstallInProgress,
+  answerConfirmDialog,
   interceptDaemonManagementConfirmDialog,
   interceptDaemonStopConfirmDialog,
   toggleDaemonManagement,
@@ -143,13 +144,13 @@ test.describe("Desktop updates", () => {
       latestVersion: "1.2.3",
       downloadProgressSteps: [55],
       slowInstall: true,
-      confirmShouldAccept: true,
     });
     await gotoAppShell(page);
     await expect(page.getByTestId("update-callout")).toBeVisible({ timeout: 15_000 });
 
     await openDesktopAboutSettings(page);
     await page.getByRole("button", { name: "Download v1.2.3" }).click();
+    await answerConfirmDialog(page, true);
     await expect(
       page.getByTestId("settings-detail-scroll-body").getByText("Downloading v1.2.3... 55%"),
     ).toBeVisible();
@@ -168,7 +169,6 @@ test.describe("Desktop daemon management", () => {
       serverId,
       manageBuiltInDaemon: true,
       ownedByDesktop: true,
-      confirmShouldAccept: false,
     });
     await gotoAppShell(page);
     await openDesktopSettings(page, serverId);
@@ -185,7 +185,6 @@ test.describe("Desktop daemon management", () => {
       serverId,
       manageBuiltInDaemon: true,
       ownedByDesktop: true,
-      confirmShouldAccept: true,
     });
     await gotoAppShell(page);
     await openDesktopSettings(page, serverId);
@@ -215,8 +214,8 @@ test.describe("Desktop daemon management", () => {
     await expectDaemonStatusLogPath(page, realState.logPath);
   });
 
-  for (const confirmShouldAccept of [false, true]) {
-    test(`${confirmShouldAccept ? "confirming" : "cancelling"} Stop identifies the owned daemon`, async ({
+  for (const accept of [false, true]) {
+    test(`${accept ? "confirming" : "cancelling"} Stop identifies the owned daemon`, async ({
       page,
     }) => {
       const serverId = getServerId();
@@ -227,12 +226,11 @@ test.describe("Desktop daemon management", () => {
         daemonPid: realState.pid,
         daemonHome,
         ownedByDesktop: true,
-        confirmShouldAccept,
       });
       await gotoAppShell(page);
       await openDesktopSettings(page, serverId);
 
-      const dialog = await interceptDaemonStopConfirmDialog(page);
+      const dialog = await interceptDaemonStopConfirmDialog(page, accept);
       expect(dialog).toEqual({
         title: "Stop local daemon?",
         message: [
@@ -242,7 +240,7 @@ test.describe("Desktop daemon management", () => {
           "Running agent work will be interrupted.",
         ].join("\n"),
       });
-      await expectDaemonStatusPid(page, confirmShouldAccept ? null : realState.pid);
+      await expectDaemonStatusPid(page, accept ? null : realState.pid);
     });
   }
 });

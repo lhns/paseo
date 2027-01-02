@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { test as base, expect, type Page, type TestInfo } from "@playwright/test";
 import { hideDeveloperToasts } from "./developer-ui.mjs";
 import { DEV_METRO_SETUP_TIMEOUT_MS, startMetroServer } from "./global-setup";
+import { reportConfirmsAsDialogs } from "./helpers/confirm-dialog";
 import { startOutdatedDaemon, type OutdatedDaemon } from "./helpers/daemon-update";
 import { blockDeveloperDaemon } from "./helpers/developer-daemon";
 import { startE2EWorker } from "./helpers/e2e-worker";
@@ -34,6 +35,10 @@ const metroTest = base.extend({
       throw new Error("E2E_METRO_PORT not set - globalSetup must run first");
     }
     await provide(`http://localhost:${metroPort}`);
+  },
+  context: async ({ context }, provide) => {
+    context.on("page", reportConfirmsAsDialogs);
+    await provide(context);
   },
 });
 

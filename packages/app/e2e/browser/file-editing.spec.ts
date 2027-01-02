@@ -576,7 +576,7 @@ test.describe("CodeMirror workspace file editing", () => {
       .first()
       .click({ button: "right" });
     await page.getByRole("menuitem", { name: "Close", exact: true }).click();
-    expect(closePrompt).toContain("Closing it will discard the draft.");
+    await expect.poll(() => closePrompt).toContain("Closing it will discard the draft.");
 
     await expect(page.getByTestId("file-source-editor")).toBeVisible();
     await expect(page.getByTestId("workspace-tab-modified-file_draft.ts")).toBeVisible();

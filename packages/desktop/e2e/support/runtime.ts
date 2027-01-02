@@ -78,12 +78,6 @@ export interface DesktopRuntimeConfig {
   hangDaemonStart?: boolean;
   /** Delay the desktop settings IPC response to exercise startup ordering. */
   desktopSettingsDelayMs?: number;
-  /**
-   * Controls what dialog.ask returns when the daemon management confirm dialog
-   * fires. True = confirm (proceed with the action), false = cancel. Defaults to
-   * false so tests that only assert copy don't inadvertently trigger state changes.
-   */
-  confirmShouldAccept?: boolean;
   dialogOpenResult?: string | string[] | null;
   editorTargets?: DesktopEditorTargetConfig[];
   editorRecordPath?: string;
@@ -111,7 +105,6 @@ export interface ConfirmDialogCall {
 
 declare global {
   interface Window {
-    __capturedDialogCall: ConfirmDialogCall | undefined;
     __capturedDialogOpenCalls: Array<Record<string, unknown> | undefined>;
     __capturedUpdateChecks?: Array<{ intent: unknown; releaseChannel: unknown }>;
     __recordDesktopEditorOpen?: (input: DesktopEditorOpenRecord) => Promise<void>;
@@ -125,8 +118,6 @@ declare global {
  * auto-updater never fires. Daemon start/stop commands are stateful: the mock
  * tracks running state and assigns a fresh PID on each start, letting tests
  * observe PID changes without touching the real E2E daemon process.
- * dialog.ask captures call arguments on window.__capturedDialogCall so tests
- * can assert dialog copy without depending on window.confirm concatenation.
  */
 export async function installDesktopRuntime(
   page: Page,
@@ -349,13 +340,6 @@ export async function installDesktopRuntime(
         return null;
       },
       dialog: {
-        ask: async (message: string, options?: Record<string, unknown>) => {
-          window.__capturedDialogCall = {
-            message,
-            title: typeof options?.title === "string" ? options.title : undefined,
-          };
-          return cfg.confirmShouldAccept ?? false;
-        },
         open: async (options?: Record<string, unknown>) => {
           window.__capturedDialogOpenCalls.push(options);
           return cfg.dialogOpenResult ?? null;
@@ -461,31 +445,42 @@ export async function expectInstallInProgress(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: "Installing..." })).toBeVisible();
 }
 
-/**
- * Clicks the daemon management switch and waits for dialog.ask to fire in the
- * mock, then returns the captured call args (message + title). The mock auto-
- * dismisses via confirmShouldAccept=false so callers can assert copy without
- * worrying about state changes.
- */
+/** Reads the app's confirmation dialog, then answers it. */
+export async function answerConfirmDialog(page: Page, accept: boolean): Promise<ConfirmDialogCall> {
+  const confirm = page.getByTestId("confirm-dialog-confirm");
+  await expect(confirm).toBeVisible();
+  const call = {
+    title: await page.getByTestId("confirm-dialog-title").innerText(),
+    message: await page.getByTestId("confirm-dialog-message").innerText(),
+  };
+  await page.getByTestId(accept ? "confirm-dialog-confirm" : "confirm-dialog-cancel").click();
+  await expect(confirm).toBeHidden();
+  return call;
+}
+
+/** Clicks the daemon management switch, then cancels, so callers can assert the copy. */
 export async function interceptDaemonManagementConfirmDialog(
   page: Page,
 ): Promise<ConfirmDialogCall> {
   await page.getByRole("switch", { name: "Manage built-in daemon" }).click();
-  await page.waitForFunction(() => !!window.__capturedDialogCall, { timeout: 5_000 });
-  return page.evaluate(() => window.__capturedDialogCall!);
+  return answerConfirmDialog(page, false);
 }
 
-export async function interceptDaemonStopConfirmDialog(page: Page): Promise<ConfirmDialogCall> {
+export async function interceptDaemonStopConfirmDialog(
+  page: Page,
+  accept: boolean,
+): Promise<ConfirmDialogCall> {
   await page.getByRole("button", { name: "Stop daemon", exact: true }).click();
-  await page.waitForFunction(() => !!window.__capturedDialogCall);
-  return page.evaluate(() => window.__capturedDialogCall!);
+  return answerConfirmDialog(page, accept);
 }
 
 export async function toggleDaemonManagement(
   page: Page,
-  _action: "enable" | "disable",
+  action: "enable" | "disable",
 ): Promise<void> {
   await page.getByRole("switch", { name: "Manage built-in daemon" }).click();
+  // Only disabling asks first.
+  if (action === "disable") await answerConfirmDialog(page, true);
 }
 
 export function expectDaemonManagementConfirmDialog(args: ConfirmDialogCall): void {

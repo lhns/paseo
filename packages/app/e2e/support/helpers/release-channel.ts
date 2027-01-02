@@ -1,11 +1,17 @@
 import { expect, type Page } from "@playwright/test";
 import { gotoAppShell, openSettings } from "./app";
+import { waitForConfirm } from "./confirm-dialog";
 
 /**
  * Poses as the desktop app so Settings shows its update controls. The bridge
- * keeps the desktop settings in memory and answers the Nightly confirmation
- * with `confirmNightly`.
+ * keeps the desktop settings in memory. `chooseReleaseChannel` answers the
+ * Nightly confirmation with `confirmNightly`.
  */
+interface DesktopUpdates {
+  questions: string[];
+  confirmNightly: boolean;
+}
+
 export async function openDesktopUpdateSettings(
   page: Page,
   {
@@ -27,6 +33,7 @@ export async function openDesktopUpdateSettings(
           daemon: { manageBuiltInDaemon: true, keepRunningAfterQuit: true },
         } as Record<string, unknown>,
         questions: [] as string[],
+        confirmNightly: input.confirmNightly,
       };
       (window as unknown as { __desktopUpdates: typeof state }).__desktopUpdates = state;
       const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
@@ -58,12 +65,6 @@ export async function openDesktopUpdateSettings(
         platform: "linux",
         invoke: async (command: string, args: Record<string, unknown> = {}) =>
           commands[command]?.(args) ?? null,
-        dialog: {
-          ask: async (message: string) => {
-            state.questions.push(message);
-            return input.confirmNightly;
-          },
-        },
         getPendingOpenProject: async () => null,
         events: { on: async () => () => undefined },
       };
@@ -84,6 +85,16 @@ export function releaseChannelRow(page: Page) {
 
 export async function chooseReleaseChannel(page: Page, label: "Stable" | "Nightly") {
   await releaseChannelRow(page).getByRole("button", { name: label, exact: true }).click();
+  // Only Nightly asks.
+  if (label !== "Nightly") return;
+  const prompt = await waitForConfirm(page);
+  const question = await page.getByTestId("confirm-dialog-message").innerText();
+  const confirmed = await page.evaluate((asked) => {
+    const state = (window as unknown as { __desktopUpdates: DesktopUpdates }).__desktopUpdates;
+    state.questions.push(asked);
+    return state.confirmNightly;
+  }, question);
+  await (confirmed ? prompt.accept() : prompt.dismiss());
 }
 
 export async function nightlyQuestions(page: Page): Promise<string[]> {

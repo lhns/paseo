@@ -635,15 +635,6 @@ async function evaluateMainProcess(inspectorPort, expression) {
   }
 }
 
-/** Accepts the next native confirm dialog by clicking the button labeled `label`. */
-async function acceptNextDialog(inspect, label) {
-  await inspect(`const { dialog } = electron; const show = dialog.showMessageBox;
-    dialog.showMessageBox = async (owner, options) => {
-      dialog.showMessageBox = show;
-      return { response: options.buttons.indexOf(${JSON.stringify(label)}), checkboxChecked: false };
-    }; return true;`);
-}
-
 async function openBrowserProfileSettings(page) {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page
@@ -803,9 +794,9 @@ async function verifyHostProxiedProfiles({
   const hostWorkDir = path.join(userData, "Partitions", hostWorkPartition.slice("persist:".length));
   await poll(() => fs.existsSync(hostWorkDir)).toBe(true);
   await openBrowserProfileSettings(page);
-  await acceptNextDialog(inspect, "Clear data");
   await page.getByTestId("settings-browser-profile-menu-work").click();
   await page.getByTestId("settings-browser-profile-clear-work").click();
+  await page.getByTestId("confirm-dialog-confirm").click();
   await expect(page.getByText("Browser data cleared", { exact: true })).toBeVisible();
   await poll(() => guestAt(hostWorkPartition)).toMatchObject({ ...loadedPage, marker: null });
   assert(
@@ -815,9 +806,9 @@ async function verifyHostProxiedProfiles({
   await poll(() => guestAt(hostPartition)).toMatchObject({ marker: "from-host-partition" });
 
   // 7. Remove Work closes its host-proxied tab, revokes its proxy partition, and allows clean re-binding.
-  await acceptNextDialog(inspect, "Remove");
   await page.getByTestId("settings-browser-profile-menu-work").click();
   await page.getByTestId("settings-browser-profile-remove-work").click();
+  await page.getByTestId("confirm-dialog-confirm").click();
   await expect(page.getByTestId("settings-browser-profile-row-work")).toHaveCount(0);
   await poll(() => fs.existsSync(hostWorkDir)).toBe(false);
   const statusAfterRemove = await page.evaluate(

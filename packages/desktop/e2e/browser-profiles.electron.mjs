@@ -321,25 +321,19 @@ export async function runProfileJourney({
     );
 
     // Clear Customer only -> Alice remains signed in.
-    await inspect(`const {dialog} = process.mainModule.require('electron'); const show = dialog.showMessageBox; dialog.showMessageBox = async (owner, options) => {
-      dialog.showMessageBox = show;
-      return { response: options.buttons.indexOf('Clear data'), checkboxChecked: false };
-    }; return true;`);
     await page.getByTestId("settings-browser-profile-menu-customer").click();
     const clearAction = page.getByTestId("settings-browser-profile-clear-customer");
     await expect(clearAction).toBeInViewport();
     await clearAction.click();
+    await page.getByTestId("confirm-dialog-confirm").click();
     await expect(page.getByText("Browser data cleared", { exact: true })).toBeVisible();
 
     // Remove Customer -> closes its tabs and removes its partition directory from disk.
-    await inspect(`const {dialog} = process.mainModule.require('electron'); const show = dialog.showMessageBox; dialog.showMessageBox = async (owner, options) => {
-      dialog.showMessageBox = show;
-      return { response: options.buttons.indexOf('Remove'), checkboxChecked: false };
-    }; return true;`);
     await page.getByTestId("settings-browser-profile-menu-customer").click();
     const removeAction = page.getByTestId("settings-browser-profile-remove-customer");
     await expect(removeAction).toBeInViewport();
     await removeAction.click();
+    await page.getByTestId("confirm-dialog-confirm").click();
     await expect(page.getByTestId("settings-browser-profile-row-customer")).toHaveCount(0);
     const customerDirExists = await inspect(
       `const fs = process.mainModule.require('node:fs'); const path = process.mainModule.require('node:path'); const { app } = process.mainModule.require('electron'); return fs.existsSync(path.join(app.getPath('userData'), 'Partitions', 'paseo-profile-customer'));`,

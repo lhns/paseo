@@ -114,6 +114,7 @@ export const en = {
       save: "Save",
       back: "Back",
       cancel: "Cancel",
+      confirm: "Confirm",
       close: "Close",
       copy: "Copy",
       copyLine: "Copy line",

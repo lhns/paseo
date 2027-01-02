@@ -48,6 +48,25 @@ describe("confirmDialog", () => {
     clearDialogGlobals();
   });
 
+  it("asks in the app once it is mounted, not through the desktop bridge or the browser", async () => {
+    const askMock = vi.fn(async () => true);
+    const browserConfirm = vi.fn(() => true);
+    (globalThis as { confirm?: unknown }).confirm = browserConfirm;
+    desktopHostState.api = { dialog: { ask: askMock } };
+    const { confirmDialog } = await loadModuleForPlatform("web");
+    const { settleConfirm, useConfirmStore } = await import("@/components/confirm-dialog/store");
+    useConfirmStore.setState({ active: true });
+
+    const answer = confirmDialog({ title: "Remove?", message: "It goes away." });
+    const [request] = useConfirmStore.getState().queue;
+    expect(request).toMatchObject({ title: "Remove?", message: "It goes away." });
+    settleConfirm(request!, false);
+
+    await expect(answer).resolves.toBe(false);
+    expect(askMock).not.toHaveBeenCalled();
+    expect(browserConfirm).not.toHaveBeenCalled();
+  });
+
   it("uses the desktop dialog bridge on web when available", async () => {
     const askMock = vi.fn(async () => true);
     const blurMock = vi.fn();

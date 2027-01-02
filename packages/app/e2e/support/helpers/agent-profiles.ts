@@ -817,6 +817,8 @@ export async function answerDiscardQuestion(
   try {
     await attempt();
     await expect.poll(() => asked.length).toBeGreaterThan(0);
+    // The app's own dialog doesn't block the page, which asks nothing else until it is gone.
+    await expect(page.getByTestId("confirm-dialog-confirm")).toHaveCount(0);
   } finally {
     page.off("dialog", answer);
   }

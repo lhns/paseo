@@ -1,8 +1,7 @@
 import { openSync, closeSync } from "node:fs";
 import { warmMetro } from "../../app/e2e/support/metro-warmup.mjs";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import net from "node:net";
 import { _electron as electron, expect } from "playwright/test";
@@ -91,51 +90,21 @@ export async function verifyAttachedDaemonControls({ repo, root, env, home, port
       .scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(root, "attached-daemon.png") });
 
-    async function respondToNativeDialog(title, artifact, key) {
-      let windowId;
-      await expect
-        .poll(
-          () => {
-            try {
-              windowId = execFileSync("xdotool", ["search", "--onlyvisible", "--name", title], {
-                encoding: "utf8",
-              })
-                .trim()
-                .split("\n")
-                .at(-1);
-              return Boolean(windowId);
-            } catch {
-              return false;
-            }
-          },
-          { timeout: 10_000 },
-        )
-        .toBe(true);
-      const screenshot = await desktop.evaluate(async ({ desktopCapturer }) => {
-        const sources = await desktopCapturer.getSources({
-          types: ["screen"],
-          thumbnailSize: { width: 1280, height: 800 },
-        });
-        return sources[0].thumbnail.toPNG().toString("base64");
-      });
-      await writeFile(path.join(root, artifact), Buffer.from(screenshot, "base64"));
-      // Escape destroys the dialog on key-down. Send through the private display
-      // focus so key-up does not target an already-destroyed X11 window.
-      execFileSync("xdotool", ["windowfocus", "--sync", windowId, "key", key]);
+    async function answerDialog(title, artifact, answer) {
+      await expect(page.getByTestId("confirm-dialog-title")).toHaveText(title);
+      await page.screenshot({ path: path.join(root, artifact) });
+      await page.getByTestId(`confirm-dialog-${answer}`).click();
+      await expect(page.getByTestId("confirm-dialog-confirm")).toBeHidden();
     }
 
     const management = page.getByRole("switch", { name: "Manage built-in daemon" });
     await management.click();
-    await respondToNativeDialog(
-      "Pause built-in daemon",
-      "pause-attached-confirmation.png",
-      "Return",
-    );
+    await answerDialog("Pause built-in daemon", "pause-attached-confirmation.png", "confirm");
     await expect(management).not.toBeChecked();
     expect((await readDaemonInstance(home)).pid).toBe(instance.pid);
 
     await page.getByRole("button", { name: "Stop daemon", exact: true }).click();
-    await respondToNativeDialog("Stop local daemon", "stop-attached-cancelled.png", "Escape");
+    await answerDialog("Stop local daemon?", "stop-attached-cancelled.png", "cancel");
     await expect(page.getByRole("button", { name: "Stop daemon", exact: true })).toBeEnabled();
     expect(await readDaemonInstance(home)).toMatchObject({
       pid: instance.pid,
@@ -143,7 +112,7 @@ export async function verifyAttachedDaemonControls({ repo, root, env, home, port
     });
 
     await page.getByRole("button", { name: "Stop daemon", exact: true }).click();
-    await respondToNativeDialog("Stop local daemon", "stop-attached-confirmation.png", "Return");
+    await answerDialog("Stop local daemon?", "stop-attached-confirmation.png", "confirm");
     await expect.poll(() => readDaemonInstance(home), { timeout: 20_000 }).toBeNull();
     await expect(page.getByRole("button", { name: "Stop daemon", exact: true })).toBeHidden();
     await page.screenshot({ path: path.join(root, "attached-daemon-stopped.png") });
