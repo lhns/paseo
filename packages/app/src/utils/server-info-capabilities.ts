@@ -48,3 +48,8 @@ export function resolveVoiceUnavailableMessage(params: {
   }
   return null;
 }
+
+/** Whether the host says it has no voice mode. A host that doesn't say may have it. */
+export function isVoiceModeOff(serverInfo: DaemonServerInfo | null | undefined): boolean {
+  return getVoiceReadinessState({ serverInfo, mode: "voice" })?.enabled === false;
+}

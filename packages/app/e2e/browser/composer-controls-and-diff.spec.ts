@@ -59,6 +59,7 @@ import {
   scrollDiffToEnd,
 } from "../support/helpers/workspace-tabs";
 import { setTabVisibility } from "../support/helpers/workspace-ui";
+import { reportHostVoice } from "../support/helpers/voice-capabilities";
 
 const VOICE_MODE = "Enable Voice mode";
 const SEND = "Send message";
@@ -573,6 +574,9 @@ async function trackScrollOffset(track: Locator): Promise<number> {
 }
 
 test.describe("Composer controls and shortcuts", () => {
+  // The widths count the voice buttons.
+  test.beforeEach(({ page }) => reportHostVoice(page));
+
   test.describe.configure({ timeout: 120_000 });
 
   test("swaps voice mode and Send across widths and cycles model and effort shortcuts", async ({
@@ -654,6 +658,9 @@ test.describe("Composer controls and shortcuts", () => {
 });
 
 test.describe("Touch composer control folding and new-chat disc", () => {
+  // The widths count the voice buttons.
+  test.beforeEach(({ page }) => reportHostVoice(page));
+
   test.use({ viewport: { width: 1194, height: 834 }, isMobile: true, hasTouch: true });
   test.describe.configure({ timeout: 180_000 });
 

@@ -8,6 +8,7 @@ import { connectNewWorkspaceDaemonClient } from "./new-workspace";
 import { approveClientPluginsInUi } from "./plugin-execution-approval";
 import { copyPluginExample, pluginRequirements } from "./plugin-fixture";
 import { seedWorkspace } from "./seed-client";
+import { reportHostVoice } from "./voice-capabilities";
 
 const PLUGIN_ID = "composer-controls-example";
 const NARROW = { width: 500, height: 800 };
@@ -177,6 +178,8 @@ async function withToolbarPlugin(
   try {
     await client.patchDaemonConfig({ pluginsEnabled: true });
     await client.installDirectoryPlugin(directory);
+    // The widths these tests pick count the voice buttons.
+    await reportHostVoice(page);
     await gotoAppShell(page);
     await approveClientPluginsInUi(page, [ONE_TOGGLE_PLUGIN_ID]);
     await openAgentRoute(page, { workspaceId: workspace.workspaceId, agentId: agent.id });

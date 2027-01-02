@@ -203,6 +203,7 @@ import { AttachmentLightbox, type ImageLightboxSource } from "@/components/attac
 import { openExternalUrl } from "@/utils/open-external-url";
 import { useIsDictationReady } from "@/hooks/use-is-dictation-ready";
 import { useQueryClient } from "@tanstack/react-query";
+import { isVoiceModeOff } from "@/utils/server-info-capabilities";
 import { useForgeSearchQuery } from "@/git/use-forge-search-query";
 import { useCheckoutStatusQuery } from "@/git/use-status-query";
 import { getCachedCheckoutForge, useCheckoutPrStatusQuery } from "@/git/use-pr-status-query";
@@ -1112,6 +1113,10 @@ function ComposerContentImpl({
   const isDictationReady = useIsDictationReady({
     serverId,
   });
+
+  const isVoiceModeDisabled = useSessionStore((state) =>
+    isVoiceModeOff(state.sessions[serverId]?.serverInfo),
+  );
 
   const { settings: appSettings } = useAppSettings();
 
@@ -2116,7 +2121,7 @@ function ComposerContentImpl({
         isVoiceModeForAgent,
         hasAgent,
         isAgentRunning,
-        showVoice: mode.showVoice,
+        showVoice: mode.showVoice && !isVoiceModeDisabled,
       }) ? (
         <View style={styles.rightControls}>
           <ComposerVoiceModeButton
@@ -2139,6 +2144,7 @@ function ComposerContentImpl({
       isVoiceModeForAgent,
       isVoiceSwitching,
       mode.showVoice,
+      isVoiceModeDisabled,
       realtimeVoiceButtonStyle,
       t,
       voiceToggleKeys,
@@ -2519,6 +2525,7 @@ function ComposerContentImpl({
         onPasteImages={mode.showAttachments ? stableHandleNativePasteImages : undefined}
         client={client}
         isReadyForDictation={isDictationReady}
+        isDictationDisabled={!isDictationReady}
         placeholder={messagePlaceholder}
         autoFocus={messageInputAutoFocus}
         autoFocusKey={messageInputAutoFocus ? `${targetKey}:${autoFocusKey ?? ""}` : undefined}

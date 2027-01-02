@@ -191,6 +191,8 @@ export interface MessageInputProps {
   client: DaemonClient | null;
   /** Whether dictation is allowed by host config (false only when explicitly disabled). */
   isReadyForDictation?: boolean;
+  /** The host has no dictation: no microphone button, except to mute a realtime voice session. */
+  isDictationDisabled?: boolean;
   placeholder?: string;
   autoFocus?: boolean;
   autoFocusKey?: string;
@@ -1141,6 +1143,7 @@ interface ResolvedMessageInputProps {
   onPasteImages: ((files: readonly NativePastedFile[]) => void) | undefined;
   client: DaemonClient | null;
   isReadyForDictation: boolean | undefined;
+  isDictationDisabled: boolean;
   placeholder: string | undefined;
   autoFocus: boolean;
   autoFocusKey: string | undefined;
@@ -1193,6 +1196,7 @@ function resolveMessageInputProps(props: MessageInputProps): ResolvedMessageInpu
     onPasteImages: props.onPasteImages,
     client: props.client,
     isReadyForDictation: props.readOnly ? false : props.isReadyForDictation,
+    isDictationDisabled: props.isDictationDisabled ?? false,
     placeholder: props.placeholder,
     autoFocus: props.autoFocus ?? false,
     autoFocusKey: props.autoFocusKey,
@@ -1280,6 +1284,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
       onPasteImages,
       client,
       isReadyForDictation,
+      isDictationDisabled,
       placeholder,
       autoFocus,
       autoFocusKey,
@@ -2237,7 +2242,9 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
               <View style={styles.rightButtonGroup}>
                 {beforeVoiceContent}
                 <VoiceButtonTooltip
-                  visible={mode.showVoice}
+                  visible={
+                    mode.showVoice && !(isDictationDisabled && !isRealtimeVoiceForCurrentAgent)
+                  }
                   onVoicePress={handleVoicePress}
                   isDictationStartEnabled={isDictationStartEnabled}
                   voiceButtonAccessibilityLabel={voiceButtonAccessibilityLabel}
@@ -2267,6 +2274,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(
         leftContent,
         beforeVoiceContent,
         mode.showVoice,
+        isDictationDisabled,
         showOverlay,
         dictationStartError,
         handleVoicePress,
