@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const clipboardAddonArgs = vi.hoisted(() => ({
+  values: [] as unknown[][],
+}));
+
 vi.mock("@xterm/addon-clipboard", () => ({
   ClipboardAddon: class ClipboardAddon {
+    constructor(...args: unknown[]) {
+      clipboardAddonArgs.values.push(args);
+    }
     dispose(): void {}
   },
 }));
@@ -87,6 +94,7 @@ vi.mock("@xterm/xterm", () => ({
 import {
   createTerminalResizeEvent,
   encodeTerminalOutput,
+  osc52Provider,
   TerminalEmulatorRuntime,
   type TerminalClipboard,
 } from "./terminal-emulator-runtime";
@@ -769,5 +777,75 @@ describe("terminal-emulator-runtime clipboard shortcuts", () => {
     expect(pasteKey.preventDefault).toHaveBeenCalledTimes(1);
     expect(clipboard.readText).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(paste).toHaveBeenCalledWith("clipboard text"));
+  });
+});
+
+describe("OSC 52 from terminal output", () => {
+  type Selection = Parameters<ReturnType<typeof osc52Provider>["readText"]>[0];
+
+  function provider() {
+    const written: string[] = [];
+    let reads = 0;
+    const clipboard: TerminalClipboard = {
+      readText: async () => {
+        reads += 1;
+        return "secret";
+      },
+      read: async () => [],
+      writeText: async (text) => {
+        written.push(text);
+      },
+    };
+    return { osc52: osc52Provider(clipboard), written, reads: () => reads };
+  }
+
+  it("never reads the clipboard", async () => {
+    const p = provider();
+    for (const selection of ["c", "p"]) {
+      expect(await p.osc52.readText(selection as Selection)).toBe("");
+    }
+    expect(p.reads()).toBe(0);
+  });
+
+  it("sets the system clipboard and nothing else", async () => {
+    const p = provider();
+    await p.osc52.writeText("c" as Selection, "copied");
+    await p.osc52.writeText("p" as Selection, "primary");
+    expect(p.written).toEqual(["copied"]);
+  });
+});
+
+describe("the clipboard a mounted terminal is given", () => {
+  it("never reads the clipboard for output", async () => {
+    let reads = 0;
+    const clipboard: TerminalClipboard = {
+      readText: async () => {
+        reads += 1;
+        return "secret";
+      },
+      read: async () => [],
+      writeText: async () => {},
+    };
+    clipboardAddonArgs.values = [];
+    // What mount() asks of xterm up to the addons, beyond the stub above.
+    const { Terminal } = await import("@xterm/xterm");
+    const { SearchAddon } = await import("@xterm/addon-search");
+    Object.assign(Terminal.prototype, { onWriteParsed: () => {}, onScroll: () => {} });
+    Object.assign(SearchAddon.prototype, { onDidChangeResults: () => {} });
+    (globalThis as { window?: { __paseoTerminal?: unknown } }).window = {
+      __paseoTerminal: undefined,
+    };
+    const runtime = new TerminalEmulatorRuntime({ isMac: false }, clipboard);
+    try {
+      const host = { innerHTML: "" } as HTMLDivElement;
+      runtime.mount({ host, root: host, scrollback: 0, theme: {} });
+    } catch {
+      // Without a DOM the mount stops further on; the addons are loaded by then.
+    }
+
+    expect(clipboardAddonArgs.values).toHaveLength(1);
+    const provider = clipboardAddonArgs.values[0]?.[1] as ReturnType<typeof osc52Provider>;
+    expect(await provider.readText("c" as Parameters<typeof provider.readText>[0])).toBe("");
+    expect(reads).toBe(0);
   });
 });
